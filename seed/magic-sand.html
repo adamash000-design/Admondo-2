@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:system-ui,sans-serif;color:#fff;touch-action:none;user-select:none}
+canvas{display:block;width:100vw;height:100dvh;image-rendering:pixelated}
+#bar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(20,20,20,.85);padding:8px;border-radius:999px;border:1px solid #333}
+#bar button{font:inherit;font-size:20px;width:46px;height:46px;border-radius:50%;border:2px solid transparent;background:#222;color:#fff}
+#bar button.on{border-color:#fff;background:#333}
+#tip{position:fixed;top:14px;width:100%;text-align:center;opacity:.75;font-size:14px}
+</style></head><body><canvas id="c"></canvas><div id="tip">ציירו עם האצבע – חול, מים, אש וקיר</div>
+<div id="bar"><button data-m="1" class="on">🟨</button><button data-m="2">💧</button><button data-m="3">🔥</button><button data-m="4">🧱</button><button data-m="0">🧽</button></div>
+<script>
+const S=4,c=document.getElementById('c'),x=c.getContext('2d');let W,H,g,img,mode=1,down=false,px=0,py=0;
+const COL={1:[230,190,90],2:[60,140,255],3:[255,110,30],4:[120,120,130],5:[200,200,200]};
+function rs(){W=Math.ceil(innerWidth/S);H=Math.ceil(innerHeight/S);c.width=W;c.height=H;g=new Uint8Array(W*H);img=x.createImageData(W,H)}rs();addEventListener('resize',rs);
+document.querySelectorAll('#bar button').forEach(b=>b.onclick=()=>{mode=+b.dataset.m;document.querySelectorAll('#bar button').forEach(o=>o.classList.toggle('on',o===b))});
+c.addEventListener('pointerdown',e=>{down=true;px=e.clientX;py=e.clientY;document.getElementById('tip').style.display='none'});addEventListener('pointerup',()=>down=false);
+c.addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY});
+const at=(i,j)=>i<0||j<0||i>=W||j>=H?4:g[j*W+i];const set=(i,j,v)=>{g[j*W+i]=v};
+function paint(){const cx=px/S|0,cy=py/S|0;for(let k=0;k<14;k++){const i=cx+((Math.random()*8-4)|0),j=cy+((Math.random()*8-4)|0);if(i>=0&&j>=0&&i<W&&j<H&&(mode===0||mode===4||!g[j*W+i]))set(i,j,mode)}}
+function step(){for(let j=H-1;j>=0;j--){const ltr=Math.random()<.5;for(let k=0;k<W;k++){const i=ltr?k:W-1-k,v=g[j*W+i];if(!v||v===4)continue;
+if(v===1){if(!at(i,j+1)||at(i,j+1)===2){set(i,j,at(i,j+1));set(i,j+1,1)}else{const d=Math.random()<.5?-1:1;if(!at(i+d,j+1)){set(i,j,0);set(i+d,j+1,1)}}}
+else if(v===2){if(!at(i,j+1)){set(i,j,0);set(i,j+1,2)}else{const d=Math.random()<.5?-1:1;if(!at(i+d,j+1)){set(i,j,0);set(i+d,j+1,2)}else if(!at(i+d,j)){set(i,j,0);set(i+d,j,2)}}}
+else if(v===3){if(Math.random()<.08){set(i,j,Math.random()<.3?5:0);continue}for(const[a,b]of[[0,-1],[1,0],[-1,0],[0,1]]){const n=at(i+a,j+b);if(n===2){set(i,j,5);break}}const d=(Math.random()*3|0)-1;if(!at(i+d,j-1)&&Math.random()<.6){set(i,j,0);set(i+d,j-1,3)}}
+else if(v===5){if(Math.random()<.04)set(i,j,0);else{const d=(Math.random()*3|0)-1;if(!at(i+d,j-1)){set(i,j,0);set(i+d,j-1,5)}}}}}}
+function draw(){const a=img.data;for(let n=0;n<W*H;n++){const v=g[n],o=n*4;if(!v){a[o]=17;a[o+1]=17;a[o+2]=17}else{const col=COL[v],f=v===3?Math.random()*60:((n*2654435761)>>>28);a[o]=Math.min(255,col[0]+f);a[o+1]=col[1]+(v===3?f/2:f);a[o+2]=col[2]+(v===3?0:f)}a[o+3]=255}x.putImageData(img,0,0)}
+function loop(){requestAnimationFrame(loop);if(down)paint();step();draw()}loop();
+</script></body></html>

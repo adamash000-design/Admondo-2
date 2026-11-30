@@ -1,15 +1,15 @@
-// Admondo – local server: serves the web app and the agent API.
+// Local server: serves the web app, the game builder and the gallery API.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chat, errorResponse } from "./lib/agent.js";
+import { streamGeneration } from "./lib/generate.js";
+import { safeHandleGames } from "./lib/api.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(here, "public");
 const PORT = Number(process.env.PORT) || 3000;
 
-// ---------- HTTP ----------
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -25,7 +25,7 @@ function readBody(req) {
     let data = "";
     req.on("data", (c) => {
       data += c;
-      if (data.length > 2_000_000) reject(new Error("body too large"));
+      if (data.length > 2_000_000) reject(Object.assign(new Error("body too large"), { status: 413 }));
     });
     req.on("end", () => resolve(data));
     req.on("error", reject);
@@ -33,22 +33,36 @@ function readBody(req) {
 }
 
 const server = http.createServer(async (req, res) => {
-  if (req.method === "POST" && req.url === "/api/chat") {
+  const url = new URL(req.url || "/", "http://localhost");
+
+  if (url.pathname === "/api/generate" && req.method === "POST") {
+    let body;
     try {
-      const body = JSON.parse(await readBody(req));
-      const out = await chat(body);
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify(out));
-    } catch (err) {
-      const { status, msg } = errorResponse(err);
-      console.error("chat error:", err);
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: msg }));
+      body = JSON.parse(await readBody(req));
+    } catch {
+      res.writeHead(400, { "Content-Type": "application/json" }).end(JSON.stringify({ error: "bad request" }));
+      return;
     }
+    await streamGeneration(body, res);
     return;
   }
 
-  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  if (url.pathname === "/api/games") {
+    let body = null;
+    if (req.method === "POST") {
+      try {
+        body = JSON.parse(await readBody(req));
+      } catch {
+        body = {};
+      }
+    }
+    const { status, json } = await safeHandleGames(req.method, Object.fromEntries(url.searchParams), body);
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(json));
+    return;
+  }
+
+  const urlPath = decodeURIComponent(url.pathname);
   const filePath = path.normalize(path.join(PUBLIC_DIR, urlPath === "/" ? "index.html" : urlPath));
   if (!filePath.startsWith(PUBLIC_DIR)) {
     res.writeHead(403).end();
@@ -56,7 +70,11 @@ const server = http.createServer(async (req, res) => {
   }
   fs.readFile(filePath, (err, data) => {
     if (err) {
-      res.writeHead(404).end("Not found");
+      // SPA fallback
+      fs.readFile(path.join(PUBLIC_DIR, "index.html"), (e2, html) => {
+        if (e2) return res.writeHead(404).end("Not found");
+        res.writeHead(200, { "Content-Type": MIME[".html"] }).end(html);
+      });
       return;
     }
     res.writeHead(200, { "Content-Type": MIME[path.extname(filePath)] || "application/octet-stream" });
@@ -64,4 +82,4 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-server.listen(PORT, () => console.log(`Admondo running at http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Arcade running at http://localhost:${PORT}`));

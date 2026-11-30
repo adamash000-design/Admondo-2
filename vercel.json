@@ -1,4 +1,7 @@
 {
   "buildCommand": "",
-  "outputDirectory": "public"
+  "outputDirectory": "public",
+  "functions": {
+    "api/generate.js": { "maxDuration": 300 }
+  }
 }

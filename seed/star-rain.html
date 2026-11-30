@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0820;font-family:system-ui,sans-serif;color:#fff;touch-action:none}
+canvas{display:block;width:100vw;height:100dvh}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:rgba(11,8,32,.72);backdrop-filter:blur(4px)}
+#ui h1{margin:0;font-size:40px;background:linear-gradient(90deg,#ffd36e,#ff7ab6);-webkit-background-clip:text;color:transparent}
+#ui p{margin:0;opacity:.8;max-width:280px;line-height:1.5}
+button{font:inherit;font-weight:700;font-size:18px;border:0;border-radius:999px;padding:14px 34px;background:#ffd36e;color:#1b1030;cursor:pointer}
+#hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;font-weight:700;font-size:18px;pointer-events:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="score">0 ⭐</span><span id="lives">❤️❤️❤️</span></div>
+<div id="ui"><h1>גשם כוכבים</h1><p>גררו את הסל ותפסו כוכבים. התחמקו מהפצצות – כל קומבו מכפיל את הניקוד!</p><button id="go">שחקו</button></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');let W,H,D=devicePixelRatio||1;
+function rs(){W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;x.setTransform(D,0,0,D,0,0)}rs();addEventListener('resize',rs);
+let items=[],parts=[],bx=0,score=0,lives=3,combo=0,best=0,t=0,run=false,shake=0,ac;
+const bg=[...Array(80)].map(()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.5+.3}));
+function beep(f,d){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+function mv(e){const p=e.touches?e.touches[0]:e;bx=p.clientX}
+addEventListener('pointermove',mv);addEventListener('touchmove',mv,{passive:true});
+document.getElementById('go').onclick=()=>{ac=ac||new AudioContext();items=[];parts=[];score=0;lives=3;combo=0;t=0;run=true;bx=W/2;document.getElementById('ui').style.display='none'};
+function burst(px,py,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=Math.random()*5+1;parts.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,col})}}
+function hud(){document.getElementById('score').textContent=score+' ⭐'+(combo>2?'  x'+Math.min(combo,9):'');document.getElementById('lives').textContent='❤️'.repeat(Math.max(lives,0))}
+function end(){run=false;best=Math.max(best,score);const u=document.getElementById('ui');u.innerHTML='<h1>'+score+' נקודות</h1><p>שיא: '+best+'</p><button id="go">עוד סיבוב</button>';u.style.display='flex';document.getElementById('go').onclick=()=>{u.style.display='none';items=[];parts=[];score=0;lives=3;combo=0;t=0;run=true;hud()}}
+function loop(){requestAnimationFrame(loop);t++;x.save();if(shake>0){x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.9}
+x.fillStyle='#0b0820';x.fillRect(-20,-20,W+40,H+40);
+for(const s of bg){x.fillStyle='rgba(255,255,255,'+(.3+.3*Math.sin(t/30+s.x*9))+')';x.fillRect(s.x*W,(s.y*H+t*s.s*.3)%H,s.s,s.s)}
+if(run){const lvl=1+t/900;if(Math.random()<.025*lvl)items.push({x:Math.random()*(W-40)+20,y:-20,v:2+Math.random()*1.5*lvl,bomb:Math.random()<.22+Math.min(.15,t/8000),r:0});
+for(const it of items){it.y+=it.v;it.r+=.05;if(it.y>H-70&&it.y<H-40&&Math.abs(it.x-bx)<46){it.dead=1;if(it.bomb){lives--;combo=0;shake=18;burst(it.x,it.y,'#ff4d4d',30);beep(110,.4);if(lives<=0)end()}else{combo++;score+=Math.min(combo,9);burst(it.x,it.y,'#ffd36e',14);beep(500+combo*60,.12)}hud()}if(it.y>H+20){it.dead=1;if(!it.bomb)combo=0}}
+items=items.filter(i=>!i.dead)}
+x.font='30px serif';x.textAlign='center';x.textBaseline='middle';
+for(const it of items){x.save();x.translate(it.x,it.y);x.rotate(it.bomb?0:it.r);x.fillText(it.bomb?'💣':'⭐',0,0);x.restore()}
+for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.15;p.l-=.025;x.globalAlpha=Math.max(p.l,0);x.fillStyle=p.col;x.fillRect(p.x,p.y,4,4)}x.globalAlpha=1;parts=parts.filter(p=>p.l>0);
+const g=x.createLinearGradient(bx-46,0,bx+46,0);g.addColorStop(0,'#ff7ab6');g.addColorStop(1,'#ffd36e');x.fillStyle=g;x.beginPath();x.roundRect(bx-46,H-60,92,18,9);x.fill();
+x.restore()}
+bx=W/2;loop();
+</script></body></html>

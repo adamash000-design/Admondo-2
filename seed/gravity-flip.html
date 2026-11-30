@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#06141b;font-family:system-ui,sans-serif;color:#fff;touch-action:manipulation;user-select:none}
+canvas{display:block;width:100vw;height:100dvh}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:rgba(6,20,27,.75)}
+#ui h1{margin:0;font-size:38px;color:#4df0c8}#ui p{margin:0;opacity:.8;max-width:280px;line-height:1.5}
+button{font:inherit;font-weight:700;font-size:18px;border:0;border-radius:999px;padding:14px 34px;background:#4df0c8;color:#06141b}
+</style></head><body><canvas id="c"></canvas>
+<div id="ui"><h1>היפוך כבידה</h1><p>הקישו כדי להפוך את הכבידה. עברו בין המכשולים כמה שיותר רחוק.</p><button id="go">יאללה</button></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');let W,H,D=devicePixelRatio||1;
+function rs(){W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;x.setTransform(D,0,0,D,0,0)}rs();addEventListener('resize',rs);
+let p,obs,trail,dist,speed,run=false,best=0,ac,fl=0;
+function beep(f){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.1,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.15);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.15)}
+function reset(){p={x:W*.25,y:H/2,vy:0,g:1};obs=[];trail=[];dist=0;speed=4;run=true}
+function flip(){if(!run)return;p.g*=-1;beep(p.g>0?300:450)}
+addEventListener('pointerdown',e=>{if(e.target.tagName!=='BUTTON')flip()});addEventListener('keydown',e=>{if(e.code==='Space')flip()});
+document.getElementById('go').onclick=()=>{ac=ac||new AudioContext();document.getElementById('ui').style.display='none';reset()};
+function over(){run=false;fl=1;best=Math.max(best,Math.floor(dist));const u=document.getElementById('ui');u.innerHTML='<h1>'+Math.floor(dist)+' מ׳</h1><p>שיא: '+best+' מ׳</p><button id="go">שוב</button>';u.style.display='flex';document.getElementById('go').onclick=()=>{u.style.display='none';reset()};beep(90)}
+function loop(){requestAnimationFrame(loop);x.fillStyle='#06141b';x.fillRect(0,0,W,H);
+x.strokeStyle='rgba(77,240,200,.08)';for(let i=0;i<W;i+=40){const o=(i-(dist*8)%40);x.beginPath();x.moveTo(o,0);x.lineTo(o,H);x.stroke()}
+if(p){if(run){speed+=.0015;dist+=speed/10;p.vy+=.55*p.g;p.vy*=.98;p.y+=p.vy;if(p.y<14){p.y=14;p.vy=0}if(p.y>H-14){p.y=H-14;p.vy=0}
+if(!obs.length||obs[obs.length-1].x<W-220+Math.random()*60){const gap=Math.max(130,220-dist/6),gy=60+Math.random()*(H-120-gap);obs.push({x:W+40,gy,gap,w:34})}
+for(const o of obs){o.x-=speed;if(p.x+12>o.x&&p.x-12<o.x+o.w&&(p.y-12<o.gy||p.y+12>o.gy+o.gap))over()}obs=obs.filter(o=>o.x>-60);trail.push({x:p.x,y:p.y});if(trail.length>24)trail.shift()}
+for(const o of obs){x.fillStyle='#ff5d8f';x.fillRect(o.x,0,o.w,o.gy);x.fillRect(o.x,o.gy+o.gap,o.w,H)}
+trail.forEach((t,i)=>{x.fillStyle='rgba(77,240,200,'+(i/trail.length*.5)+')';x.beginPath();x.arc(t.x-(trail.length-i)*speed,t.y,10*i/trail.length,0,7);x.fill()});
+x.shadowColor='#4df0c8';x.shadowBlur=20;x.fillStyle='#4df0c8';x.beginPath();x.arc(p.x,p.y,12,0,7);x.fill();x.shadowBlur=0;
+x.fillStyle='#fff';x.font='bold 20px system-ui';x.textAlign='center';x.fillText(Math.floor(dist)+' מ׳',W/2,40)}
+if(fl>0){x.fillStyle='rgba(255,93,143,'+fl*.5+')';x.fillRect(0,0,W,H);fl-=.05}}
+loop();
+</script></body></html>

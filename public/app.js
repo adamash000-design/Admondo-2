@@ -1,576 +1,1315 @@
-"use strict";
+// ארקייד – AI games & simulations platform (vanilla JS, no build step)
 
-/* ================= Icons ================= */
-const ICONS = {
-  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  checkCircle: '<circle cx="12" cy="12" r="9.5"/><path class="nofill" d="m8 12.2 2.8 2.8L16 9.5"/>',
-  gear: '<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.8l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7V20a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.8v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle class="nofill" cx="12" cy="12" r="3"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  back: '<path d="m15 18-6-6 6-6"/>',
-  chev: '<path d="m9 18 6-6-6-6"/>',
-  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01"/>',
-  flag: '<path d="M5 21V4M5 4h11.5l-2 4 2 4H5"/>',
-  more: '<circle cx="5.5" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="18.5" cy="12" r=".6"/>',
-  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
-  okCircle: '<circle cx="12" cy="12" r="9"/><path d="m8.2 12.3 2.6 2.6 5-5.4"/>',
-  x: '<path d="M6 6l12 12M18 6 6 18"/>',
-  film: '<path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/><path d="m6.2 5.3 3.1 3.9M12.4 3.4l3.1 4M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
-  code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
-  cap: '<path d="M21.4 10.9a1 1 0 0 0 0-1.8l-8.6-3.9a2 2 0 0 0-1.7 0L2.6 9.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.7 0z"/><path d="M22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
-  book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
-  briefcase: '<rect x="2.5" y="7" width="19" height="13.5" rx="2.5"/><path d="M16 20.5V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v15.5"/>',
-  heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
-  bulbLine: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/>',
-  sparkles: '<path d="M9.9 15.5a2 2 0 0 0-1.4-1.4L2.4 12.5a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z"/>',
-  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-4M12 17V9M16 17v-6"/>',
-  reset: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>',
-  play: '<path d="M8 5.1v13.8a1 1 0 0 0 1.5.9l11-6.9a1 1 0 0 0 0-1.7l-11-6.9A1 1 0 0 0 8 5.1z"/>',
-  pause: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
-  fire: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.1 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/>',
-  send: '<path d="M14.5 21.7a.5.5 0 0 0 .9 0L22 2.6a.5.5 0 0 0-.6-.6L2.3 8.6a.5.5 0 0 0 0 .9l7.9 3.2a2 2 0 0 1 1.1 1.1zM21.9 2.1 10.9 13.1"/>',
+// ---------------------------------------------------------------- icons
+const P = {
+  back: "M9 6l6 6-6 6",
+  more: "",
+  rocket:
+    "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5",
+  plus: "M12 5v14M5 12h14",
+  up: "M12 19V5M5 12l7-7 7 7",
+  chevUp: "M6 15l6-6 6 6",
+  heart: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
+  play: "M7 4.5v15l12.5-7.5z",
+  remix: "M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5",
+  share: "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13",
+  next: "M15 18l-6-6 6-6",
+  grid: "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z",
+  user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
+  edit: "M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z",
+  trash: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+  download: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
+  history: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2",
+  refresh: "M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5",
+  dice: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01",
+  hex: "M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z",
 };
-const ic = (name, style = "") => `<svg class="ic" viewBox="0 0 24 24"${style ? ` style="${style}"` : ""}>${ICONS[name] || ""}</svg>`;
+function icon(name, extra = "") {
+  if (name === "more")
+    return `<svg viewBox="0 0 24 24" fill="currentColor" ${extra}><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>`;
+  const sw = name === "hex" ? 3.2 : 2;
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" ${extra}><path d="${P[name]}"/></svg>`;
+}
+const LOGO = `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
+  <g fill="#232323">
+    <path class="petal" d="M30 8h40c3 0 4.5 2.8 3 5.4L64 30H36l-9-16.6C25.5 10.8 27 8 30 8z"/>
+    <path class="petal" d="M30 92h40c3 0 4.5-2.8 3-5.4L64 70H36l-9 16.6C25.5 89.2 27 92 30 92z"/>
+    <path class="petal" d="M8 36v28c0 2.2 1.8 4 4 4h18V32H12c-2.2 0-4 1.8-4 4z"/>
+    <path class="petal" d="M92 36v28c0 2.2-1.8 4-4 4H70V32h18c2.2 0 4 1.8 4 4z"/>
+    <rect x="29" y="29" width="42" height="42" rx="4"/>
+  </g>
+  <rect class="core" x="40" y="40" width="20" height="20" rx="4" fill="#fff"/>
+</svg>`;
 
-/* Colored glossy quick-action glyphs (as in the mockup) */
-const Q = {
-  target: '<svg viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="17" cy="17" r="11"/><circle cx="17" cy="17" r="6.5"/><circle cx="17" cy="17" r="2.2" fill="#fff" stroke="none"/></svg>',
-  check: '<svg viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="7.5" width="19" height="19" rx="5.5" stroke-width="2.4"/><path d="m12.4 17.2 3.4 3.4 6.4-7.2" stroke-width="2.8"/></svg>',
-  folder: '<svg viewBox="0 0 34 34"><path d="M5.5 11a3 3 0 0 1 3-3h5.2l2.8 2.8h9a3 3 0 0 1 3 3V24a3 3 0 0 1-3 3h-17a3 3 0 0 1-3-3z" fill="#fff"/><path d="M5.5 14.5h23" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/></svg>',
-  bulb: '<svg viewBox="0 0 34 34"><path d="M17 5a9 9 0 0 0-5.3 16.3c.8.6 1.3 1.5 1.3 2.5v.7h8v-.7c0-1 .5-1.9 1.3-2.5A9 9 0 0 0 17 5z" fill="#fff"/><rect x="13" y="26" width="8" height="2.2" rx="1.1" fill="#fff" opacity=".85"/><rect x="14.3" y="29.4" width="5.4" height="2" rx="1" fill="#fff" opacity=".7"/></svg>',
-};
+// ---------------------------------------------------------------- helpers
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const yesterdayKey = () => dayKey(new Date(Date.now() - 864e5));
+const fmt = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "K" : String(n || 0));
+function ago(ts) {
+  const m = Math.floor((Date.now() - ts) / 60000);
+  if (m < 1) return "עכשיו";
+  if (m < 60) return `לפני ${m} דק׳`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `לפני ${h} שע׳`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "אתמול" : `לפני ${d} ימים`;
+}
 
-/* Project icon → tile color */
-const PICONS = { film: "purple", music: "red", code: "blue", cap: "orange", folder: "purple", book: "green", briefcase: "blue", heart: "red" };
-const EMOJI2ICON = { "🎬": "film", "🎵": "music", "🎶": "music", "💻": "code", "🎓": "cap", "📚": "book", "💼": "briefcase", "❤️": "heart" };
-const projIcon = (p) => (PICONS[p.icon] ? ic(p.icon) : `<span>${esc(p.icon || "")}</span>`);
-const projColor = (p) => "c-" + (PICONS[p.icon] || "purple");
-
-/* ================= Storage ================= */
-const KEY = "admondo:v1";
-const uid = () => Math.random().toString(36).slice(2, 10);
-const todayISO = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-
-function seed() {
-  const t = todayISO(), tm = todayISO(new Date(Date.now() + 864e5));
-  const p1 = uid(), p2 = uid(), p3 = uid(), p4 = uid();
+// ---------------------------------------------------------------- local state
+const KEY = "arcade:v1";
+const AVATARS = ["🙂", "😎", "🤖", "👾", "🦊", "🐼", "🐸", "🦄", "🐙", "🐯", "🧙", "🚀"];
+function freshState() {
   return {
-    user: { name: "אדם", avatar: "👦🏻" },
-    tasks: [
-      { id: uid(), title: "עריכת סרטון יום הולדת", due: t, tag: "עריכת וידאו", priority: "high", projectId: p1, done: false, createdAt: Date.now() },
-      { id: uid(), title: "ללמוד AI – שיעור 3", due: tm, tag: "למידה", priority: "medium", projectId: p4, done: false, createdAt: Date.now() },
-      { id: uid(), title: "להכין מצגת לבית ספר", due: t, tag: "בית ספר", priority: "medium", projectId: null, done: true, doneAt: Date.now(), createdAt: Date.now() },
-    ],
-    projects: [
-      { id: p1, name: "סרטון יום הולדת לאבא", icon: "film", progress: 75, status: "active", updatedAt: Date.now() },
-      { id: p2, name: "שיר חדש ללהקה", icon: "music", progress: 40, status: "active", updatedAt: Date.now() - 864e5 },
-      { id: p3, name: "פיתוח אפליקציה", icon: "code", progress: 20, status: "active", updatedAt: Date.now() - 3 * 864e5 },
-      { id: p4, name: "לימוד AI מתקדם", icon: "cap", progress: 60, status: "active", updatedAt: Date.now() - 5 * 864e5 },
-    ],
-    ideas: [],
-    focusLog: [],
-    chat: [],
-    memory: [],
-    settings: { focus: 25, short: 5, long: 15 },
+    user: {
+      id: uid() + uid(),
+      name: "",
+      avatar: AVATARS[Math.floor(Math.random() * AVATARS.length)],
+      onboarded: false,
+      xp: 0,
+      streak: 0,
+      lastDay: null,
+      days: [],
+      challengeDay: null,
+      playsToday: { day: null, n: 0 },
+      liked: [],
+      stats: { created: 0, edits: 0, published: 0, plays: 0, likes: 0, remixes: 0, challenges: 0 },
+      badges: {},
+    },
+    drafts: {},
   };
 }
-
 let S;
-try { S = JSON.parse(localStorage.getItem(KEY)) || seed(); } catch { S = seed(); }
-S.projects.forEach((p) => { if (EMOJI2ICON[p.icon]) p.icon = EMOJI2ICON[p.icon]; else if (p.icon === "📁") p.icon = "folder"; });
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-save();
-
-/* ================= Helpers ================= */
-const $ = (sel, root = document) => root.querySelector(sel);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const view = $("#view");
-const TAG_COLORS = { "עריכת וידאו": "purple", "למידה": "green", "בית ספר": "orange" };
-const tagColor = (tag) => TAG_COLORS[tag] || ["purple", "green", "orange", "blue"][[...String(tag)].reduce((a, c) => a + c.charCodeAt(0), 0) % 4];
-const PRI = { low: "נמוכה", medium: "בינונית", high: "גבוהה" };
-
-function greeting() {
-  const h = new Date().getHours();
-  if (h >= 5 && h < 12) return "בוקר טוב";
-  if (h >= 12 && h < 17) return "צהריים טובים";
-  if (h >= 17 && h < 21) return "ערב טוב";
-  return "לילה טוב";
+try {
+  S = JSON.parse(localStorage.getItem(KEY)) || freshState();
+} catch {
+  S = freshState();
 }
-function dueLabel(due) {
-  const t = todayISO(), tm = todayISO(new Date(Date.now() + 864e5));
-  if (!due || due === t) return "היום";
-  if (due === tm) return "מחר";
-  if (due < t) return "באיחור";
-  const [, m, d] = due.split("-");
-  return `${+d}/${+m}`;
-}
-function ago(ts) {
-  const days = Math.floor((Date.now() - ts) / 864e5);
-  if (days <= 0) return "היום";
-  if (days === 1) return "אתמול";
-  return `לפני ${days} ימים`;
+S.user = { ...freshState().user, ...S.user, stats: { ...freshState().user.stats, ...(S.user?.stats || {}) } };
+S.drafts ||= {};
+let saveTimer;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(S));
+    } catch {
+      // storage full: drop old version history and retry once
+      for (const d of Object.values(S.drafts)) d.versions = d.versions.slice(-3);
+      try {
+        localStorage.setItem(KEY, JSON.stringify(S));
+      } catch {}
+    }
+  }, 150);
 }
 
-/* ================= Router ================= */
-let route = "home";
-const tabState = { tasks: "open", projects: "all", stats: "year" };
-const TAB_OF = { projects: "projects", tasks: "tasks", settings: "settings" };
-function go(r) {
-  route = r;
-  document.querySelectorAll("[data-nav]").forEach((b) => b.classList.toggle("on", b.dataset.nav === (TAB_OF[r] || "home")));
-  render();
-  view.scrollTop = 0;
-}
-function render() {
-  view.className = "view" + (route === "agent" ? " chat" : "");
-  const views = { home, projects, tasks, timer, stats, ideas, settings, agent };
-  view.innerHTML = (views[route] || home)();
-  if (route === "agent") afterAgent();
-  if (route === "timer") paintTimer();
-}
-const topbar = (left, title, right) => `<div class="topbar">${left || '<span class="spacer"></span>'}<h2>${title}</h2>${right || '<span class="spacer"></span>'}</div>`;
-const backBtn = (to = "home") => `<button class="icon-btn" data-go="${to}" aria-label="חזרה">${ic("back")}</button>`;
-const seg = (name, items, cur) => `<div class="seg" data-seg="${name}">${items.map(([k, l]) => `<button data-val="${k}" class="${cur === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
-
-/* ================= Components ================= */
-function taskRow(t, withDelete = false) {
-  const proj = S.projects.find((p) => p.id === t.projectId);
-  const chip = t.tag || proj?.name || "";
-  const late = !t.done && t.due && t.due < todayISO();
-  return `<div class="task ${t.done ? "done" : ""}">
-    <button class="check ${t.done ? "on" : ""}" data-act="toggle" data-id="${t.id}" aria-label="סמן">${t.done ? ic("check") : ""}</button>
-    <div class="task-body">
-      <div class="task-title t">${esc(t.title)}</div>
-      ${chip ? `<span class="chip ${tagColor(chip)}">${esc(chip)}</span>` : ""}
-    </div>
-    ${t.done
-      ? `<span class="task-meta ok"><span>הושלם</span>${ic("okCircle")}</span>`
-      : `<span class="task-meta ${late ? "late" : ""}"><span>${dueLabel(t.due)}</span>${ic("calendar")}</span>`}
-    ${withDelete ? `<button class="del" data-act="delTask" data-id="${t.id}" aria-label="מחק">${ic("x")}</button>` : ""}
-  </div>`;
-}
-const projRow = (p) => `<button class="proj" data-act="editProject" data-id="${p.id}">
-    <div class="ptile ${projColor(p)}">${projIcon(p)}</div>
-    <div class="proj-body">
-      <div class="proj-name t">${esc(p.name)}</div>
-      <div class="bar-row"><div class="bar"><i style="width:${p.progress}%"></i></div><span class="pct">${p.progress}%</span></div>
-    </div>
-  </button>`;
-const projCard = (p) => `<div class="pcard">
-    <div class="pcard-top">
-      <div class="ptile ${projColor(p)}">${projIcon(p)}</div>
-      <div class="proj-body">
-        <div class="proj-name t">${esc(p.name)}</div>
-        <div class="sub">עדכון אחרון: ${ago(p.updatedAt)}</div>
-      </div>
-      <button class="more" data-act="editProject" data-id="${p.id}" aria-label="אפשרויות">${ic("more")}</button>
-    </div>
-    <div class="bar-row"><div class="bar"><i style="width:${p.progress}%"></i></div><span class="pct">${p.progress}%</span></div>
-  </div>`;
-
-/* ================= Views ================= */
-function home() {
-  const open = S.tasks.filter((t) => !t.done);
-  const doneRecent = S.tasks.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-  const list = open.slice(0, doneRecent.length ? 2 : 3);
-  list.push(...doneRecent.slice(0, 3 - list.length));
-  return `
-  <div class="hello">
-    <div>
-      <h1><span>${greeting()}, ${esc(S.user.name)}</span><span class="wave">👋</span></h1>
-      <p>מוכן ליצור עוד יום מדהים?</p>
-    </div>
-    <button class="avatar" data-go="agent" aria-label="העוזר האישי">${esc(S.user.avatar)}<span class="spark">${ic("sparkles")}</span></button>
-  </div>
-
-  <div class="card quick">
-    <button data-go="timer"><div class="qtile qt-red">${Q.target}</div>טיימר מיקוד</button>
-    <button data-go="tasks"><div class="qtile qt-blue">${Q.check}</div>משימות</button>
-    <button data-go="projects"><div class="qtile qt-purple">${Q.folder}</div>פרויקטים</button>
-    <button data-go="ideas"><div class="qtile qt-green">${Q.bulb}</div>רעיונות</button>
-  </div>
-
-  <div class="card">
-    <div class="card-head"><h3>המשימות שלי</h3><button class="link" data-go="tasks">הצג הכל</button></div>
-    ${list.length ? list.map((t) => taskRow(t)).join("") : `<div class="empty">אין משימות 🎉</div>`}
-    <button class="add-row" data-act="newTask">${ic("plus")}<span>הוסף משימה</span></button>
-  </div>
-
-  <div class="card">
-    <div class="card-head"><h3>הפרויקטים שלי</h3><button class="link" data-go="projects">הצג הכל</button></div>
-    ${S.projects.filter((p) => p.status !== "done").slice(0, 3).map(projRow).join("") || `<div class="empty">אין פרויקטים פעילים</div>`}
-  </div>`;
+// ---------------------------------------------------------------- progression
+const RANKS = [
+  [1, "ניצוץ", "✨"],
+  [3, "פיקסל", "👾"],
+  [5, "מנוע", "⚙️"],
+  [8, "כוכב", "🌟"],
+  [12, "גלקסיה", "🌌"],
+  [18, "אגדה", "👑"],
+];
+const need = (lvl) => 60 + (lvl - 1) * 45;
+function levelInfo(xp = S.user.xp) {
+  let lvl = 1,
+    rest = xp;
+  while (rest >= need(lvl)) rest -= need(lvl++);
+  const rank = [...RANKS].reverse().find((r) => lvl >= r[0]);
+  return { lvl, into: rest, need: need(lvl), pct: rest / need(lvl), rank: rank[1], rankIcon: rank[2] };
 }
 
-function projects() {
-  const f = tabState.projects;
-  const list = S.projects.filter((p) => f === "all" || (f === "active" ? p.status !== "done" : p.status === "done"));
-  return `
-  ${topbar(backBtn(), "הפרויקטים שלי", `<button class="icon-btn plain" data-act="newProject" aria-label="פרויקט חדש">${ic("plus")}</button>`)}
-  ${seg("projects", [["all", "הכל"], ["active", "פעילים"], ["done", "הושלמו"]], f)}
-  ${list.map(projCard).join("") || `<div class="empty">אין פרויקטים כאן</div>`}`;
-}
+const BADGES = [
+  { id: "first", ic: "🎨", name: "יצירה ראשונה", desc: "צרו משחק ראשון", target: 1, get: (u) => u.stats.created },
+  { id: "live", ic: "🚀", name: "עלה לאוויר", desc: "פרסמו לגלריה", target: 1, get: (u) => u.stats.published },
+  { id: "polish", ic: "💎", name: "ליטוש", desc: "10 שינויים ביצירות", target: 10, get: (u) => u.stats.edits },
+  { id: "gamer", ic: "🕹️", name: "גיימינג", desc: "שחקו 20 משחקים", target: 20, get: (u) => u.stats.plays },
+  { id: "heart", ic: "❤️", name: "לב גדול", desc: "תנו 10 לייקים", target: 10, get: (u) => u.stats.likes },
+  { id: "remix", ic: "🔀", name: "רמיקס", desc: "עשו רמיקס ליצירה", target: 1, get: (u) => u.stats.remixes },
+  { id: "daily", ic: "🎯", name: "אתגר יומי", desc: "השלימו אתגר יומי", target: 1, get: (u) => u.stats.challenges },
+  { id: "streak3", ic: "🔥", name: "רצף 3", desc: "3 ימים ברצף", target: 3, get: (u) => u.streak },
+  { id: "streak7", ic: "☄️", name: "שבוע בוער", desc: "7 ימים ברצף", target: 7, get: (u) => u.streak },
+  { id: "studio", ic: "🏛️", name: "סטודיו", desc: "פרסמו 5 יצירות", target: 5, get: (u) => u.stats.published },
+  { id: "series", ic: "🧩", name: "סדרה", desc: "צרו 10 יצירות", target: 10, get: (u) => u.stats.created },
+  { id: "lvl5", ic: "⭐", name: "רמה 5", desc: "הגיעו לרמה 5", target: 5, get: () => levelInfo().lvl },
+];
 
-function tasks() {
-  const f = tabState.tasks, t = todayISO();
-  const list = S.tasks
-    .filter((x) => (f === "open" ? !x.done : f === "today" ? x.due === t : x.done))
-    .sort((a, b) => (a.due || "").localeCompare(b.due || ""));
-  return `
-  ${topbar(backBtn(), "המשימות שלי", `<button class="icon-btn plain" data-act="newTask" aria-label="משימה חדשה">${ic("plus")}</button>`)}
-  ${seg("tasks", [["open", "פתוחות"], ["today", "היום"], ["done", "הושלמו"]], f)}
-  <div class="card list">
-    ${list.map((x) => taskRow(x, true)).join("") || `<div class="empty">אין משימות כאן</div>`}
-    <button class="add-row" data-act="newTask">${ic("plus")}<span>הוסף משימה</span></button>
-  </div>`;
-}
-
-function ideas() {
-  return `
-  ${topbar(backBtn(), "רעיונות", `<button class="icon-btn plain" data-act="newIdea" aria-label="רעיון חדש">${ic("plus")}</button>`)}
-  <div class="card list">
-    ${S.ideas.map((i) => `<div class="idea"><div class="ptile c-yellow">${ic("bulbLine")}</div><p>${esc(i.text)}</p><button class="del" data-act="delIdea" data-id="${i.id}">${ic("x")}</button></div>`).join("") || `<div class="empty">עוד אין רעיונות. רשום את הראשון!</div>`}
-    <button class="add-row" data-act="newIdea">${ic("plus")}<span>רעיון חדש</span></button>
-  </div>`;
-}
-
-/* ---------- Stats ---------- */
-const rangeDays = (k) => (k === "week" ? 7 : k === "month" ? 30 : 365);
-function statsFor(kind) {
-  const days = rangeDays(kind), since = Date.now() - days * 864e5, prevSince = since - days * 864e5;
-  const done = S.tasks.filter((t) => t.done && t.doneAt >= since).length;
-  const donePrev = S.tasks.filter((t) => t.done && t.doneAt >= prevSince && t.doneAt < since).length;
-  const sinceISO = todayISO(new Date(since)), prevISO = todayISO(new Date(prevSince));
-  const mins = S.focusLog.filter((f) => f.date >= sinceISO).reduce((a, f) => a + f.minutes, 0);
-  const minsPrev = S.focusLog.filter((f) => f.date >= prevISO && f.date < sinceISO).reduce((a, f) => a + f.minutes, 0);
-  return { done, donePrev, hours: +(mins / 60).toFixed(1), hoursPrev: +(minsPrev / 60).toFixed(1), streak: streak() };
-}
-function streak() {
-  const active = new Set([...S.tasks.filter((t) => t.doneAt).map((t) => todayISO(new Date(t.doneAt))), ...S.focusLog.map((f) => f.date)]);
-  let n = 0, d = new Date();
-  if (!active.has(todayISO(d))) d = new Date(Date.now() - 864e5);
-  while (active.has(todayISO(d))) { n++; d = new Date(d.getTime() - 864e5); }
-  return n;
-}
-const delta = (a, b) => (b ? `${a >= b ? "+" : ""}${Math.round(((a - b) / b) * 100)}%` : a ? "+100%" : "—");
-function stats() {
-  const k = tabState.stats, s = statsFor(k);
-  const names = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
-  // current week Sunday → Saturday
-  const start = new Date(); start.setDate(start.getDate() - start.getDay());
-  const cols = names.map((label, i) => {
-    const iso = todayISO(new Date(start.getTime() + i * 864e5));
-    const n = S.tasks.filter((t) => t.doneAt && todayISO(new Date(t.doneAt)) === iso).length
-      + S.focusLog.filter((f) => f.date === iso).reduce((a, f) => a + f.minutes, 0) / 25;
-    return { label, n };
-  });
-  const top = Math.max(6, Math.ceil(Math.max(...cols.map((c) => c.n)) / 2) * 2);
-  return `
-  ${topbar("", "סטטיסטיקות", `<button class="txt-btn end" data-done-all>הצג הכל</button>`)}
-  ${seg("stats", [["year", "שנה"], ["month", "חודש"], ["week", "שבוע"]], k)}
-  <div class="stats">
-    <div class="stat">${ic("fire", "color:var(--orange)")}<div class="n">${s.streak}</div><div class="l">ימים ברצף</div><div class="d">${s.streak ? "🔥 המשך כך" : "—"}</div></div>
-    <div class="stat">${ic("clock", "color:var(--purple)")}<div class="n">${s.hours}</div><div class="l">שעות מיקוד</div><div class="d">${delta(s.hours, s.hoursPrev)}</div></div>
-    <div class="stat">${ic("target", "color:var(--pink)")}<div class="n">${s.done}</div><div class="l">משימות הושלמו</div><div class="d">${delta(s.done, s.donePrev)}</div></div>
-  </div>
-  <div class="chart-card">
-    <div class="chart">
-      <div class="yaxis">${[top, (top * 2) / 3, top / 3, 0].map((v) => `<span>${Math.round(v)}</span>`).join("")}</div>
-      <div class="cols">${cols.map((c) => `<div class="col"><div class="b ${c.n ? "" : "zero"}" style="height:calc(${(c.n / top).toFixed(3)} * (100% - 22px))"></div><div class="dl">${c.label}</div></div>`).join("")}</div>
-    </div>
-  </div>`;
-}
-
-/* ---------- Focus timer ---------- */
-const ARC = 339.29 * (300 / 360);
-const T = { mode: "focus", left: null, endAt: null, iv: null };
-const modeMins = () => S.settings[T.mode];
-function timer() {
-  if (T.left === null) T.left = modeMins() * 60;
-  return `
-  ${topbar(`<button class="icon-btn" data-go="stats" aria-label="סטטיסטיקות">${ic("chart")}</button>`, "טיימר מיקוד", `<button class="icon-btn" data-go="settings" aria-label="הגדרות">${ic("gear")}</button>`)}
-  ${seg("timer", [["focus", "מיקוד"], ["short", "הפסקה קצרה"], ["long", "הפסקה ארוכה"]], T.mode)}
-  <div class="ring-wrap">
-    <svg viewBox="0 0 120 120">
-      <defs><linearGradient id="rg" gradientUnits="userSpaceOnUse" x1="10" y1="110" x2="110" y2="10"><stop offset="0" stop-color="#5E5CE6"/><stop offset=".55" stop-color="#BF5AF2"/><stop offset="1" stop-color="#5E5CE6"/></linearGradient></defs>
-      <circle class="ring-track" cx="60" cy="60" r="54" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${ARC} 400"/>
-      <circle id="ring" cx="60" cy="60" r="54" stroke="url(#rg)" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${ARC} 400"/>
-    </svg>
-    <div class="ring-center"><div><div class="time" id="time"></div><div class="sub" id="tsub"></div></div></div>
-  </div>
-  <div class="controls">
-    <button class="ctrl" data-act="tReset" aria-label="איפוס">${ic("reset")}</button>
-    <button class="ctrl play" data-act="tToggle" id="tplay" aria-label="הפעל"></button>
-    <button class="ctrl" data-act="tStop" aria-label="עצור"><span class="sq"></span></button>
-  </div>`;
-}
-function paintTimer() {
-  const el = $("#time");
-  if (!el) return;
-  if (T.endAt) T.left = Math.max(0, Math.round((T.endAt - Date.now()) / 1000));
-  el.textContent = `${String(Math.floor(T.left / 60)).padStart(2, "0")}:${String(T.left % 60).padStart(2, "0")}`;
-  $("#tsub").textContent = T.endAt ? (T.mode === "focus" ? "🌱 בפוקוס..." : "☕ הפסקה") : T.mode === "focus" ? "🌱 התחל להתמקד" : "☕ זמן להפסקה";
-  $("#tplay").innerHTML = `<svg class="ic" viewBox="0 0 24 24">${ICONS[T.endAt ? "pause" : "play"]}</svg>`;
-  $("#ring").setAttribute("stroke-dasharray", `${ARC * (T.left / (modeMins() * 60))} 400`);
-}
-function tick() {
-  if (!T.endAt) return;
-  T.left = Math.max(0, Math.round((T.endAt - Date.now()) / 1000));
-  if (T.left === 0) {
-    clearInterval(T.iv); T.endAt = null;
-    if (T.mode === "focus") { S.focusLog.push({ date: todayISO(), minutes: S.settings.focus }); save(); }
-    try { navigator.vibrate?.(300); } catch {}
-    toast(T.mode === "focus" ? "כל הכבוד! סיימת סשן מיקוד 🎉" : "ההפסקה נגמרה – חוזרים לעבודה 💪");
-    T.left = modeMins() * 60;
+function addXP(n, reason) {
+  const before = levelInfo().lvl;
+  S.user.xp += n;
+  save();
+  toast(`\u2066+${n} XP\u2069${reason ? " · " + reason : ""}`, "xp");
+  const after = levelInfo();
+  if (after.lvl > before) {
+    setTimeout(() => {
+      confetti();
+      dialog({
+        html: `<div style="font-size:64px">${after.rankIcon}</div><h3>עליתם לרמה ${after.lvl}!</h3><p>הדרגה שלכם: <b>${after.rank}</b>. המשיכו ליצור כדי לפתוח את הבאה.</p>`,
+        actions: [{ label: "יאללה!", primary: true }],
+      });
+    }, 700);
   }
-  if (route === "timer") paintTimer();
+  checkBadges();
+  refreshHeader();
 }
 
-/* ---------- Settings ---------- */
-function settings() {
-  return `
-  ${topbar("", "הגדרות", "")}
-  <div class="card" style="padding:16px 12px 6px">
-    <div class="card-head"><h3>פרופיל</h3></div>
-    <div class="field"><label>שם</label><input id="sName" value="${esc(S.user.name)}" /></div>
-    <div class="field"><label>אווטאר</label><input id="sAvatar" value="${esc(S.user.avatar)}" maxlength="8" /></div>
-  </div>
-  <div class="card" style="padding:16px 12px 6px">
-    <div class="card-head"><h3>טיימר (דקות)</h3></div>
-    <div class="field"><label>מיקוד</label><input id="sFocus" type="number" min="1" max="180" value="${S.settings.focus}" /></div>
-    <div class="field"><label>הפסקה קצרה</label><input id="sShort" type="number" min="1" max="60" value="${S.settings.short}" /></div>
-    <div class="field"><label>הפסקה ארוכה</label><input id="sLong" type="number" min="1" max="90" value="${S.settings.long}" /></div>
-  </div>
-  <button class="btn" data-act="saveSettings">שמור</button>
-  <div class="card" style="margin-top:20px;padding:16px 12px 8px">
-    <div class="card-head"><h3>🧠 מה העוזר זוכר עליך</h3></div>
-    ${S.memory.map((m) => `<div class="memory-item"><span>${esc(m.fact)}</span><button class="del" data-act="forget" data-id="${m.id}">${ic("x")}</button></div>`).join("") || `<div class="empty">העוזר עדיין לא שמר עליך זיכרונות</div>`}
-  </div>
-  <div class="row">
-    <button class="btn ghost" data-act="clearChat">נקה שיחה</button>
-    <button class="btn danger" data-act="resetAll">איפוס נתונים</button>
-  </div>`;
+function bump(stat, by = 1) {
+  S.user.stats[stat] = (S.user.stats[stat] || 0) + by;
+  save();
+  checkBadges();
 }
 
-/* ---------- Agent ---------- */
-let sending = false;
-function agent() {
-  const msgs = S.chat.map((m) => `<div class="msg ${m.role} ${m.err ? "err" : ""}">${esc(m.content)}${m.acts?.length ? `<div class="acts">⚡ ${m.acts.map(esc).join(" · ")}</div>` : ""}</div>`).join("");
-  return `
-  ${topbar(backBtn(), "✨ העוזר האישי", `<button class="icon-btn" data-go="settings" aria-label="זיכרון">🧠</button>`)}
-  <div class="messages" id="msgs">
-    ${msgs || `<div class="msg assistant">היי ${esc(S.user.name)}! אני העוזר האישי שלך 🤖\nאני זוכר את השיחות שלנו, יכול להוסיף משימות ופרויקטים, לתכנן לך את היום ולעזור עם רעיונות. במה נתחיל?</div>`}
-    ${sending ? `<div class="typing">חושב...</div>` : ""}
-  </div>
-  ${S.chat.length ? "" : `<div class="suggest">${["תכנן לי את היום", "הוסף משימה: להתקשר לסבתא מחר", "מה הכי דחוף עכשיו?", "תפרק לי את פיתוח האפליקציה למשימות"].map((s) => `<button data-act="suggest">${s}</button>`).join("")}</div>`}
-  <form class="composer" id="composer">
-    <textarea id="input" rows="1" dir="auto" placeholder="כתוב הודעה..."></textarea>
-    <button class="send" ${sending ? "disabled" : ""} aria-label="שלח">${ic("send")}</button>
-  </form>`;
+function checkBadges() {
+  for (const b of BADGES) {
+    if (S.user.badges[b.id]) continue;
+    if (b.get(S.user) >= b.target) {
+      S.user.badges[b.id] = Date.now();
+      save();
+      setTimeout(() => toast(`${b.ic} הישג חדש: ${b.name}`), 900);
+    }
+  }
 }
-function afterAgent() {
-  const box = $("#msgs");
-  box.scrollTop = box.scrollHeight;
-  const input = $("#input");
-  input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = input.scrollHeight + "px"; });
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMsg(input.value); } });
-  $("#composer").addEventListener("submit", (e) => { e.preventDefault(); sendMsg(input.value); });
-  if (!sending) input.focus();
+
+// Daily streak: counted on the first meaningful action of each day.
+function checkIn() {
+  const today = dayKey();
+  const u = S.user;
+  if (u.lastDay === today) return;
+  u.streak = u.lastDay === yesterdayKey() ? u.streak + 1 : 1;
+  u.lastDay = today;
+  u.days = [...(u.days || []), today].slice(-30);
+  save();
+  const bonus = 10 * Math.min(u.streak, 7);
+  setTimeout(() => addXP(bonus, `🔥 רצף ${u.streak} ${u.streak === 1 ? "יום" : "ימים"}`), 400);
 }
-const ACT_LABEL = { add_task: "נוספה משימה", complete_task: "עודכנה משימה", delete_task: "נמחקה משימה", add_project: "נוסף פרויקט", update_project: "עודכן פרויקט", add_idea: "נשמר רעיון", remember: "נשמר בזיכרון", forget: "נמחק מהזיכרון" };
-async function sendMsg(text) {
-  text = text.trim();
-  if (!text || sending) return;
-  S.chat.push({ role: "user", content: text });
-  sending = true; save(); render();
+
+const CHALLENGES = [
+  ["🌀", "כבידה הפוכה", "משחק שבו הכבידה מתהפכת"],
+  ["🐝", "נחיל", "סימולציה של להקה או נחיל שמתנהגים יחד"],
+  ["⏱️", "10 שניות", "משחק שכל סיבוב בו נמשך 10 שניות בדיוק"],
+  ["🎵", "קצב", "משחק שבו הכל זז לפי ביט"],
+  ["🌋", "הרצפה היא לבה", "משחק הישרדות על פלטפורמות שנעלמות"],
+  ["🧲", "מגנטים", "משחק או סימולציה עם משיכה ודחייה"],
+  ["🌱", "צמיחה", "סימולציה של משהו שגדל ומתפתח"],
+  ["👻", "בחושך", "משחק שבו רואים רק חלק קטן מהמסך"],
+  ["🎯", "זריקה אחת", "משחק שבו יש לכם רק ניסיון אחד לכל שלב"],
+  ["🌊", "גלים", "משחק או סימולציה עם מים וגלים"],
+  ["🤖", "רובוטים", "משחק שבו מתכנתים רובוט לפתור משימה"],
+  ["🧊", "קרח", "משחק החלקה בלי חיכוך"],
+  ["🌈", "צבעים", "משחק שכולו התאמת צבעים"],
+  ["🪐", "מסלולים", "סימולציה של כוכבי לכת וכבידה"],
+];
+function todaysChallenge() {
+  const n = Math.floor(Date.now() / 864e5 + 0.125); // roughly aligned to Israel midnight
+  const [ic, name, idea] = CHALLENGES[n % CHALLENGES.length];
+  return { ic, name, idea, done: S.user.challengeDay === dayKey() };
+}
+function untilMidnight() {
+  const d = new Date();
+  const end = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+  const s = Math.max(0, Math.floor((end - d) / 1000));
+  return `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+// ---------------------------------------------------------------- UI primitives
+function toast(text, kind = "") {
+  const el = document.createElement("div");
+  el.className = "toast " + kind;
+  el.innerHTML = esc(text);
+  $("#toasts").append(el);
+  setTimeout(() => el.classList.add("out"), 2600);
+  setTimeout(() => el.remove(), 3000);
+  return el;
+}
+
+function dialog({ html, actions = [], onOpen }) {
+  return new Promise((resolve) => {
+    const back = document.createElement("div");
+    back.className = "dialog-back";
+    back.innerHTML = `<div class="dialog">${html}<div class="actions">${actions
+      .map((a, i) => `<button class="pill-btn ${a.primary ? (a.orange ? "orange" : "") : "light"}" data-i="${i}">${a.label}</button>`)
+      .join("")}</div></div>`;
+    const close = (v) => {
+      back.remove();
+      resolve(v);
+    };
+    back.addEventListener("click", (e) => {
+      if (e.target === back) close(null);
+      const b = e.target.closest("[data-i]");
+      if (b) {
+        const a = actions[+b.dataset.i];
+        const v = a.value ? a.value(back) : a.label;
+        if (v === false) return;
+        close(v);
+      }
+    });
+    $("#modal-root").append(back);
+    onOpen?.(back);
+  });
+}
+
+function sheet(title, bodyHtml, onOpen) {
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `<div class="sheet-back"></div><div class="sheet"><div class="grab"></div><h3>${title}</h3><div class="body">${bodyHtml}</div></div>`;
+  const close = () => wrap.remove();
+  wrap.firstChild.onclick = close;
+  $("#modal-root").append(wrap);
+  onOpen?.(wrap, close);
+  return close;
+}
+
+function confetti() {
+  const c = document.createElement("canvas");
+  c.className = "confetti";
+  document.body.append(c);
+  const x = c.getContext("2d");
+  c.width = innerWidth;
+  c.height = innerHeight;
+  const cols = ["#ef6a2c", "#f2b33d", "#2f9e5b", "#4a7cf7", "#e5484d", "#1f1f1f"];
+  const ps = [...Array(140)].map(() => ({
+    x: innerWidth / 2,
+    y: innerHeight * 0.35,
+    vx: (Math.random() - 0.5) * 16,
+    vy: Math.random() * -14 - 4,
+    r: Math.random() * 6.28,
+    s: Math.random() * 6 + 4,
+    c: cols[Math.floor(Math.random() * cols.length)],
+  }));
+  let f = 0;
+  (function tick() {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const p of ps) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.42;
+      p.vx *= 0.99;
+      p.r += 0.2;
+      x.save();
+      x.translate(p.x, p.y);
+      x.rotate(p.r);
+      x.fillStyle = p.c;
+      x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+      x.restore();
+    }
+    if (f++ < 150) requestAnimationFrame(tick);
+    else c.remove();
+  })();
+}
+
+// Variable reward: a mystery chest with a random XP amount.
+async function mysteryChest(reason) {
+  const roll = Math.random();
+  const amount = roll > 0.92 ? 100 : roll > 0.7 ? 50 : roll > 0.35 ? 30 : 15;
+  await dialog({
+    html: `<div class="chest" id="chest">🎁</div><h3>${esc(reason)}</h3><p>קיבלתם תיבת הפתעה. מה יש בפנים?</p>`,
+    actions: [
+      {
+        label: "פתחו",
+        primary: true,
+        orange: true,
+        value: (root) => {
+          const chest = $("#chest", root);
+          if (chest.dataset.open) return true;
+          chest.dataset.open = 1;
+          chest.className = "chest open";
+          chest.textContent = amount >= 100 ? "💎" : amount >= 50 ? "🏆" : "⭐";
+          chest.insertAdjacentHTML("afterend", `<div class="big-xp"><bdi>+${amount} XP</bdi></div>`);
+          $(".dialog p", root).textContent = amount >= 100 ? "ג׳קפוט! תיבה נדירה במיוחד" : "יפה! המשיכו כדי לגלות תיבות נדירות יותר";
+          $("[data-i]", root).textContent = "אסוף";
+          if (amount >= 50) confetti();
+          return false;
+        },
+      },
+    ],
+  });
+  addXP(amount, "תיבת הפתעה");
+}
+
+async function onboarding() {
+  const res = await dialog({
+    html: `<div style="font-size:54px">🎮</div><h3>ברוכים הבאים לארקייד</h3>
+      <p>כאן כל אחד בונה משחקים וסימולציות עם AI – רק מתארים במילים. בחרו שם ודמות וקבלו <b style="color:var(--orange)"><bdi>40 XP</bdi></b> מתנה להתחלה.</p>
+      <div class="emoji-pick">${AVATARS.map((a) => `<button data-a="${a}" class="${a === S.user.avatar ? "on" : ""}">${a}</button>`).join("")}</div>
+      <input class="field" id="ob-name" maxlength="24" placeholder="איך לקרוא לך?" value="${esc(S.user.name)}">`,
+    actions: [{ label: "בואו נתחיל", primary: true, orange: true, value: (r) => ({ name: $("#ob-name", r).value.trim(), avatar: $(".emoji-pick .on", r)?.dataset.a }) }],
+    onOpen: (r) =>
+      r.querySelectorAll(".emoji-pick button").forEach(
+        (b) =>
+          (b.onclick = () => {
+            r.querySelectorAll(".emoji-pick button").forEach((o) => o.classList.toggle("on", o === b));
+          }),
+      ),
+  });
+  S.user.name = res?.name || S.user.name || "יוצר" + Math.floor(Math.random() * 900 + 100);
+  S.user.avatar = res?.avatar || S.user.avatar;
+  if (!S.user.onboarded) {
+    S.user.onboarded = true;
+    addXP(40, "מתנת הצטרפות");
+  }
+  save();
+  render();
+}
+
+// ---------------------------------------------------------------- API
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { "Content-Type": "application/json" },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "שגיאת רשת");
+  return data;
+}
+let galleryCache = [];
+
+// ---------------------------------------------------------------- generation jobs
+const jobs = {}; // draftId -> { ctrl, chars, expected, started, mode, prompt }
+const CREATE_STEPS = ["מכין את הפרויקט", "מתכנן את חוקי המשחק", "מעצב את העולם והדמויות", "כותב את הקוד", "מוסיף אפקטים וצלילים", "מכוונן את רמת הקושי", "מלטש את הפרטים האחרונים"];
+const EDIT_STEPS = ["קורא את הקוד הקיים", "מבין מה לשנות", "מיישם את השינוי", "בודק שהכל עדיין עובד", "מלטש את הפרטים"];
+
+function jobProgress(job) {
+  const t = (Date.now() - job.started) / 1000;
+  const warm = Math.min(0.14, t / 120); // time-based creep while the model is still planning
+  return Math.min(0.97, Math.max(warm, 0.08 + (job.chars / job.expected) * 0.89));
+}
+
+async function runJob(draftId, prompt) {
+  const d = S.drafts[draftId];
+  if (!d || jobs[draftId]) return;
+  const mode = d.html ? "edit" : "create";
+  const job = {
+    ctrl: new AbortController(),
+    chars: 0,
+    expected: mode === "edit" ? Math.max(6000, d.html.length + 800) : 15000,
+    started: Date.now(),
+    mode,
+    prompt,
+  };
+  jobs[draftId] = job;
+  d.chat.push({ role: "user", text: prompt, at: Date.now() });
+  save();
+  studioRefresh(draftId);
   try {
-    const res = await fetch("/api/chat", {
+    const res = await fetch("/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        messages: S.chat.filter((m) => !m.err).map(({ role, content }) => ({ role, content })),
-        state: { tasks: S.tasks, projects: S.projects, ideas: S.ideas },
-        memory: S.memory,
-        now: new Date().toLocaleString("he-IL", { dateStyle: "full", timeStyle: "short" }) + ` (ISO date ${todayISO()})`,
+        mode,
+        prompt,
+        kind: d.kind,
+        html: d.html || undefined,
+        title: d.title,
+        history: d.chat.filter((m) => m.role === "user").map((m) => m.text).slice(0, -1),
       }),
+      signal: job.ctrl.signal,
     });
-    const data = await res.json().catch(() => ({ error: "תשובה לא תקינה מהשרת" }));
-    if (!res.ok) throw new Error(data.error || "שגיאה");
-    S.tasks = data.state.tasks; S.projects = data.state.projects; S.ideas = data.state.ideas; S.memory = data.memory;
-    const acts = (data.actions || []).filter((a) => !String(a.result).startsWith("error")).map((a) => ACT_LABEL[a.tool] || a.tool);
-    S.chat.push({ role: "assistant", content: data.reply, acts });
-  } catch (e) {
-    S.chat.push({ role: "assistant", content: "⚠️ " + e.message, err: true });
+    if (!res.ok || !res.body) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || "השרת לא זמין");
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "",
+      result = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (!line) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "progress") {
+          job.chars = ev.chars;
+          studioProgress(draftId);
+        } else if (ev.type === "done") result = ev.result;
+        else if (ev.type === "error") throw new Error(ev.error);
+      }
+    }
+    if (!result) throw new Error("החיבור נקטע לפני שהיצירה הסתיימה");
+
+    const isNew = !d.html;
+    d.html = result.html;
+    if (isNew || !d.titleLocked) {
+      d.title = isNew || d.title === "פרויקט חדש" ? result.title : d.title;
+    }
+    if (isNew) {
+      d.emoji = result.emoji;
+      d.description = result.description;
+      d.kind = result.kind;
+    }
+    d.versions.push({ html: result.html, prompt, at: Date.now() });
+    d.versions = d.versions.slice(-12);
+    d.chat.push({ role: "ai", text: result.summary, at: Date.now(), v: d.versions.length });
+    d.updatedAt = Date.now();
+    delete jobs[draftId];
+    save();
+    checkIn();
+    if (isNew) {
+      bump("created");
+      addXP(30, "יצירה חדשה");
+      if (d.challenge && S.user.challengeDay !== dayKey()) {
+        S.user.challengeDay = dayKey();
+        bump("challenges");
+        setTimeout(() => addXP(75, "🎯 אתגר יומי"), 900);
+      }
+    } else {
+      bump("edits");
+      addXP(10, "שיפור");
+    }
+    if (route.name !== "studio" || route.id !== draftId) {
+      const t = toast(`${d.emoji || "🎮"} "${d.title}" מוכן! הקישו לפתיחה`);
+      t.style.cursor = "pointer";
+      t.onclick = () => go(`/studio/${draftId}`);
+    }
+  } catch (err) {
+    delete jobs[draftId];
+    if (err.name === "AbortError") d.chat.push({ role: "err", text: "הבנייה נעצרה", at: Date.now() });
+    else {
+      d.chat.push({ role: "err", text: err.message || "משהו השתבש", at: Date.now() });
+      toast("⚠️ " + (err.message || "משהו השתבש"));
+    }
+    save();
   }
-  sending = false; save();
-  if (route === "agent") render();
+  studioRefresh(draftId);
 }
 
-/* ================= Sheets ================= */
-const sheet = $("#sheet");
-function openSheet(html, page = false) {
-  sheet.innerHTML = `<div class="sheet-inner"><div class="grabber"></div>${html}</div>`;
-  sheet.classList.toggle("page", page);
-  sheet.classList.remove("hidden");
+function newDraft({ prompt, kind = "game", challenge = false, from = null }) {
+  const id = uid();
+  S.drafts[id] = {
+    id,
+    title: from ? from.title : "פרויקט חדש",
+    emoji: from?.emoji || "🎮",
+    description: from?.description || "",
+    kind: from?.kind || kind,
+    hue: from?.hue ?? Math.floor(Math.random() * 360),
+    html: from?.html || "",
+    versions: from?.html ? [{ html: from.html, prompt: from.note || "", at: Date.now() }] : [],
+    chat: from?.note ? [{ role: "ai", text: from.note, at: Date.now(), v: 1 }] : [],
+    publishedId: from?.publishedId || null,
+    remixOf: from?.remixOf || null,
+    challenge,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  save();
+  if (prompt) runJob(id, prompt);
+  return id;
 }
-function closeSheet() { sheet.classList.add("hidden"); sheet.innerHTML = ""; }
 
-/* In-app replacements for alert()/confirm() */
-function toast(msg) {
-  let t = $("#toast");
-  if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); $(".phone").appendChild(t); }
-  t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 2200);
+// ---------------------------------------------------------------- router
+let route = { name: "gallery" };
+function parseRoute() {
+  const h = location.hash.replace(/^#/, "").split("?")[0] || "/";
+  const [, a, b] = h.split("/");
+  if (a === "play" && b) return { name: "play", id: b };
+  if (a === "studio" && b) return { name: "studio", id: b };
+  if (a === "create") return { name: "create" };
+  if (a === "profile") return { name: "profile" };
+  return { name: "gallery" };
 }
-function ask(msg, okLabel = "אישור") {
-  return new Promise((resolve) => {
-    openSheet(`<p class="ask">${esc(msg)}</p><div class="row"><button class="btn ghost" id="askNo">ביטול</button><button class="btn danger" id="askYes">${esc(okLabel)}</button></div>`);
-    $("#askNo").onclick = () => { closeSheet(); resolve(false); };
-    $("#askYes").onclick = () => { closeSheet(); resolve(true); };
+function go(path) {
+  location.hash = path;
+}
+window.addEventListener("hashchange", () => render());
+
+function render() {
+  const prev = route;
+  route = parseRoute();
+  if (prev.name === "studio" && route.name !== "studio") studio.cleanup?.();
+  const app = $("#app");
+  const tab = $("#tabbar");
+  tab.hidden = !["gallery", "profile", "create"].includes(route.name);
+  tab.innerHTML = `
+    <a href="#/" class="${route.name === "gallery" ? "on" : ""}">${icon("grid")}<span>גלריה</span></a>
+    <a href="#/create" class="create" aria-label="יצירה חדשה">${icon("plus")}</a>
+    <a href="#/profile" class="${route.name === "profile" ? "on" : ""}">${icon("user")}<span>פרופיל</span></a>`;
+  window.scrollTo(0, 0);
+  if (route.name === "gallery") renderGallery(app);
+  else if (route.name === "create") renderCreate(app);
+  else if (route.name === "studio") renderStudio(app, route.id);
+  else if (route.name === "play") renderPlay(app, route.id);
+  else if (route.name === "profile") renderProfile(app);
+}
+
+// ---------------------------------------------------------------- header
+function headerHtml() {
+  const L = levelInfo();
+  const u = S.user;
+  const streakLive = u.lastDay === dayKey() || u.lastDay === yesterdayKey();
+  const r = 17,
+    C = 2 * Math.PI * r;
+  return `<header class="top">
+    <div class="brand"><span class="logo-mini">${LOGO.replace('class="mark"', 'class="mark" style="width:38px;height:38px"')}</span>ארקייד</div>
+    <a href="#/profile" class="stat-pill ${streakLive && u.streak ? "hot" : "cold"}" id="h-streak" title="רצף ימים">🔥 ${streakLive ? u.streak : 0}</a>
+    <a href="#/profile" class="level-ring" id="h-level" title="רמה ${L.lvl}">
+      <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" fill="#fff" stroke="#e6e2dc" stroke-width="4"/>
+      <circle cx="20" cy="20" r="${r}" fill="none" stroke="var(--orange)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - L.pct)}"/></svg>
+      <span>${L.lvl}</span></a>
+  </header>`;
+}
+function refreshHeader() {
+  const h = $("header.top");
+  if (h) h.outerHTML = headerHtml();
+}
+
+// ---------------------------------------------------------------- gallery
+const gallery = { sort: "trending", kind: "all" };
+function cardHtml(g, i) {
+  const fresh = Date.now() - g.createdAt < 864e5;
+  const hot = gallery.sort === "trending" && i < 3;
+  return `<button class="card" data-id="${esc(g.id)}">
+    <div class="cover" style="--h:${g.hue ?? 200}">
+      <div class="dots"></div>
+      <div class="emoji">${esc(g.emoji)}</div>
+      ${hot ? `<span class="badge fire">🔥 חם</span>` : fresh ? `<span class="badge">חדש</span>` : ""}
+      <span class="kind">${g.kind === "simulation" ? "סימולציה" : "משחק"}</span>
+    </div>
+    <div class="meta">
+      <div class="title">${esc(g.title)}</div>
+      <div class="by">${esc(g.authorAvatar)} ${esc(g.authorName)} · ${ago(g.createdAt)}</div>
+      <div class="nums">
+        <span>${icon("play")} ${fmt(g.plays)}</span>
+        <span class="${g.liked ? "liked" : ""}">${icon("heart")} ${fmt(g.likes)}</span>
+        ${g.remixes ? `<span>${icon("remix")} ${fmt(g.remixes)}</span>` : ""}
+      </div>
+    </div>
+  </button>`;
+}
+
+function draftCardHtml(d) {
+  const job = jobs[d.id];
+  return `<button class="card" data-draft="${d.id}">
+    <div class="cover" style="--h:${d.hue}">
+      <div class="dots"></div><div class="emoji">${job ? "⏳" : esc(d.emoji)}</div>
+      <span class="badge">${job ? "בבנייה…" : d.publishedId ? "פורסם" : "טיוטה"}</span>
+    </div>
+    <div class="meta"><div class="title">${esc(d.title)}</div><div class="by">${ago(d.updatedAt)} · ${d.versions.length} גרסאות</div></div>
+  </button>`;
+}
+
+async function renderGallery(app) {
+  const ch = todaysChallenge();
+  const u = S.user;
+  const atRisk = u.streak > 0 && u.lastDay === yesterdayKey();
+  const drafts = Object.values(S.drafts)
+    .filter((d) => !d.publishedId)
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, 6);
+  app.innerHTML = `<main class="screen">
+    ${headerHtml()}
+    ${atRisk ? `<div class="banner">🔥 <span>הרצף של <b>${u.streak} ימים</b> ייעלם בחצות. צרו או שחקו משהו כדי לשמור עליו.</span></div>` : ""}
+    <section class="challenge ${ch.done ? "done" : ""}">
+      <div class="deco">${ch.ic}</div>
+      <span class="tag">${ch.done ? "✓ הושלם היום" : "🎯 אתגר היום · <bdi>+75 XP</bdi>"}</span>
+      <h3>${ch.ic} ${esc(ch.name)}</h3>
+      <p>${esc(ch.idea)}</p>
+      <div class="row">
+        <span class="timer">${ch.done ? "אתגר חדש בעוד" : "נשארו"} <b id="ch-timer">${untilMidnight()}</b></span>
+        ${ch.done ? "" : `<button class="pill-btn" id="ch-go">קבלו את האתגר</button>`}
+      </div>
+    </section>
+    ${
+      drafts.length
+        ? `<div class="section-title"><h2>להמשיך מאיפה שעצרתם</h2></div><div class="grid" id="drafts">${drafts.map(draftCardHtml).join("")}</div>`
+        : ""
+    }
+    <div class="section-title"><h2>הגלריה</h2></div>
+    <div class="chips" id="sorts">
+      ${[["trending", "🔥 חם עכשיו"], ["new", "✨ חדש"], ["top", "🏆 הכי אהובים"]]
+        .map(([k, l]) => `<button class="chip ${gallery.sort === k ? "on" : ""}" data-sort="${k}">${l}</button>`)
+        .join("")}
+      ${[["all", "הכל"], ["game", "🎮 משחקים"], ["simulation", "🧪 סימולציות"]]
+        .map(([k, l]) => `<button class="chip ${gallery.kind === k ? "on" : ""}" data-kind="${k}">${l}</button>`)
+        .join("")}
+    </div>
+    <div class="grid" id="feed" style="margin-top:14px">${'<div class="skeleton"></div>'.repeat(4)}</div>
+  </main>`;
+
+  const timer = setInterval(() => {
+    const el = $("#ch-timer");
+    if (!el) return clearInterval(timer);
+    el.textContent = untilMidnight();
+  }, 1000);
+  $("#ch-go")?.addEventListener("click", () => go("/create?challenge=1"));
+  $("#drafts")?.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-draft]");
+    if (c) go(`/studio/${c.dataset.draft}`);
+  });
+  $("#sorts").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.sort) gallery.sort = b.dataset.sort;
+    if (b.dataset.kind) gallery.kind = b.dataset.kind;
+    renderGallery(app);
+  });
+  $("#feed").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-id]");
+    if (c) go(`/play/${c.dataset.id}`);
+  });
+  if (!S.user.onboarded) setTimeout(onboarding, 500);
+
+  try {
+    const q = new URLSearchParams({ sort: gallery.sort, user: S.user.id });
+    if (gallery.kind !== "all") q.set("kind", gallery.kind);
+    const { games } = await api(`/api/games?${q}`);
+    galleryCache = games;
+    const feed = $("#feed");
+    if (!feed) return;
+    feed.innerHTML = games.length
+      ? games.map(cardHtml).join("")
+      : `<div class="empty" style="grid-column:1/-1"><div class="big">🕹️</div>עוד אין כאן כלום. היו הראשונים!</div>`;
+  } catch (err) {
+    const feed = $("#feed");
+    if (feed) feed.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">📡</div>${esc(err.message)}</div>`;
+  }
+}
+
+// ---------------------------------------------------------------- create (new project)
+const IDEAS = [
+  ["🐸", "צפרדע קופצת", "צפרדע שקופצת בין עלי שושן שנעלמים"],
+  ["🚀", "חללית בשדה אסטרואידים", "מתחמקים מאסטרואידים ואוספים דלק"],
+  ["🧪", "סימולציית מגיפה", "נקודות שמדביקות זו את זו ואפשר לשחק עם הפרמטרים"],
+  ["🍕", "מגדל פיצות", "מערימים משולשי פיצה כמה שיותר גבוה בלי שיפלו"],
+  ["🐠", "אקווריום חכם", "דגים עם התנהגות להקה שבורחים מהאצבע"],
+  ["🧱", "שובר בלוקים עם טוויסט", "הכדור משנה צבע ושובר רק בלוקים באותו צבע"],
+  ["🌌", "יוצר גלקסיות", "מציירים כוכבים וצופים בהם מסתובבים בכבידה"],
+  ["🏎️", "מירוץ מלמעלה", "מכונית במסלול מתפתל עם דריפטים"],
+];
+const SURPRISES = [
+  "משחק שבו אתם חתול שמנסה להפיל כוסות מהשולחן בלי שהבעלים ישימו לב",
+  "סימולציה של נמלים שמוצאות אוכל ובונות שבילים",
+  "משחק זיכרון עם אימוג׳י שמתחלפים מקומות כל כמה שניות",
+  "משחק שבו מנווטים טיפת מים במורד חלון בזמן גשם",
+  "סימולציה של עשן ואש שמגיבה לאצבע",
+  "משחק קצב שבו מקישים על פטריות שקופצות לפי ביט",
+  "משחק שבו בונים גשר מקרשים והמכונית צריכה לעבור",
+];
+
+function renderCreate(app) {
+  const params = new URLSearchParams(location.hash.split("?")[1] || "");
+  const ch = todaysChallenge();
+  const isChallenge = params.get("challenge") === "1" && !ch.done;
+  let kind = "game";
+  app.innerHTML = `<main class="screen">
+    <div class="create-hero">
+      <div class="logo-wrap" style="width:120px;height:120px;margin:0 auto">
+        <i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i>${LOGO.replace('class="mark"', 'class="mark" style="width:70px;height:70px"')}
+      </div>
+      <h1>${isChallenge ? `${ch.ic} ${esc(ch.name)}` : "מה נבנה היום?"}</h1>
+      <p>${isChallenge ? esc(ch.idea) + " – תנו לזה טוויסט משלכם" : "תארו משחק או סימולציה במילים שלכם. ה-AI יבנה את זה תוך דקות."}</p>
+    </div>
+    <div class="kind-switch" id="kind">
+      <button class="on" data-k="game">🎮 משחק</button><button data-k="simulation">🧪 סימולציה</button>
+    </div>
+    <div class="prompt-box">
+      <textarea id="prompt" maxlength="2000" placeholder="${isChallenge ? esc(ch.idea) + "..." : "למשל: משחק שבו פינגווין מחליק על קרח ואוסף דגים, וכל דג מאיץ אותו"}"></textarea>
+      <div class="row">
+        <button class="chip" id="surprise">${icon("dice", 'style="width:16px;height:16px"')} הפתיעו אותי</button>
+        <button class="pill-btn" id="build" disabled>${icon("rocket")} בנו לי</button>
+      </div>
+    </div>
+    <div class="reward-note" style="margin-top:10px">🎁 יצירה חדשה = <b><bdi>+30 XP</bdi></b>${isChallenge ? " · אתגר יומי = <b><bdi>+75 XP</bdi></b>" : ""}</div>
+    <div class="section-title"><h2>רעיונות להשראה</h2></div>
+    <div class="idea-list" id="ideas">${IDEAS.map(
+      ([em, t, d]) => `<button class="idea" data-p="${esc(t + ": " + d)}"><span class="em">${em}</span><span>${esc(t)}<small>${esc(d)}</small></span></button>`,
+    ).join("")}</div>
+  </main>`;
+  const ta = $("#prompt");
+  const btn = $("#build");
+  ta.oninput = () => (btn.disabled = !ta.value.trim());
+  $("#kind").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    kind = b.dataset.k;
+    $("#kind").querySelectorAll("button").forEach((o) => o.classList.toggle("on", o === b));
+  };
+  $("#surprise").onclick = () => {
+    ta.value = SURPRISES[Math.floor(Math.random() * SURPRISES.length)];
+    ta.oninput();
+  };
+  $("#ideas").onclick = (e) => {
+    const b = e.target.closest("[data-p]");
+    if (!b) return;
+    ta.value = b.dataset.p;
+    ta.oninput();
+    ta.focus();
+  };
+  btn.onclick = () => {
+    const prompt = ta.value.trim() || (isChallenge ? ch.idea : "");
+    if (!prompt) return;
+    const id = newDraft({ prompt: isChallenge ? `${prompt}\n(נושא האתגר: ${ch.name} – ${ch.idea})` : prompt, kind, challenge: isChallenge });
+    go(`/studio/${id}`);
+  };
+  if (isChallenge) btn.disabled = false;
+}
+
+// ---------------------------------------------------------------- studio (build & edit)
+const studio = {};
+
+function renderStudio(app, id) {
+  const d = S.drafts[id];
+  if (!d) {
+    go("/");
+    return;
+  }
+  app.innerHTML = `<div class="studio">
+    <div class="studio-top">
+      <button class="circle-btn" id="st-back" aria-label="חזרה">${icon("back")}</button>
+      <button class="title-pill" id="st-title"><b></b><small></small></button>
+      <button class="circle-btn" id="st-more" aria-label="עוד">${icon("more")}</button>
+      <button class="circle-btn dark" id="st-publish" aria-label="פרסום">${icon("rocket")}</button>
+    </div>
+    <div class="stage" id="stage">
+      <div class="overlay" id="st-overlay">
+        <div class="logo-wrap"><i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i>${LOGO}</div>
+        <div class="build-text" id="st-text"></div>
+      </div>
+    </div>
+    <div id="st-bottom"></div>
+  </div>`;
+  studio.id = id;
+  studio.html = null;
+  clearInterval(studio.tick);
+  studio.tick = setInterval(() => studioProgress(id, true), 1000);
+  studio.cleanup = () => {
+    clearInterval(studio.tick);
+    studio.id = null;
+  };
+
+  $("#st-back").onclick = () => (history.length > 1 ? history.back() : go("/"));
+  $("#st-title").onclick = () => renameDraft(d);
+  $("#st-more").onclick = () => studioMenu(d);
+  $("#st-publish").onclick = () => publishDraft(d);
+  studioRefresh(id);
+}
+
+function studioRefresh(id) {
+  if (studio.id !== id || route.name !== "studio") return;
+  const d = S.drafts[id];
+  if (!d) return;
+  const job = jobs[id];
+  $("#st-title b").textContent = d.title;
+  $("#st-title small").textContent = job ? "בבנייה" : d.versions.length ? `גרסה ${d.versions.length}${d.publishedId ? " · פורסם" : ""}` : "טיוטה";
+  $("#st-publish").disabled = !d.html || !!job;
+  $("#st-publish").style.opacity = !d.html || job ? 0.4 : 1;
+
+  const stage = $("#stage");
+  // (re)load the game when its code changed
+  if (d.html && studio.html !== d.html) {
+    studio.html = d.html;
+    stage.querySelector("iframe")?.remove();
+    const fr = document.createElement("iframe");
+    fr.sandbox = "allow-scripts allow-pointer-lock";
+    fr.allow = "autoplay; fullscreen; gamepad";
+    fr.title = d.title;
+    stage.prepend(fr);
+    studio.loading = true;
+    fr.onload = () =>
+      setTimeout(() => {
+        studio.loading = false;
+        studioRefresh(id);
+      }, 650);
+    fr.srcdoc = d.html;
+  }
+  const busy = !!job || studio.loading;
+  const overlay = $("#st-overlay");
+  stage.classList.toggle("busy", busy);
+  stage.classList.toggle("dim", !!job && !!d.html);
+  overlay.classList.toggle("fade", !busy && !!d.html);
+  stage.querySelector(".overlay").classList.toggle("busy", busy);
+
+  const text = $("#st-text");
+  if (job) {
+    text.innerHTML = `<h3>${job.mode === "edit" ? "מעדכן את היצירה" : d.kind === "simulation" ? "בונה את הסימולציה" : "בונה את המשחק שלך"}<span class="dots"></span></h3>
+      <div class="build-line"><i id="st-line"></i></div><p id="st-step"></p><div class="pct" id="st-pct"></div>`;
+    studioProgress(id, true);
+  } else if (studio.loading) {
+    text.innerHTML = "";
+  } else if (!d.html) {
+    const last = d.chat[d.chat.length - 1];
+    text.innerHTML = `<h3>${last?.role === "err" ? "הבנייה לא הצליחה" : "מוכנים להתחיל"}</h3><p style="margin-top:12px">${esc(last?.role === "err" ? last.text : "תארו למטה מה לבנות")}</p>`;
+  } else text.innerHTML = "";
+
+  renderComposer(d, job);
+}
+
+function studioProgress(id, withStep) {
+  if (studio.id !== id) return;
+  const job = jobs[id];
+  if (!job) return;
+  const p = jobProgress(job);
+  const line = $("#st-line");
+  if (line) line.style.width = `${Math.round(p * 100)}%`;
+  const pct = $("#st-pct");
+  if (pct) pct.textContent = `${Math.round(p * 100)}%`;
+  if (withStep) {
+    const steps = job.mode === "edit" ? EDIT_STEPS : CREATE_STEPS;
+    const idx = Math.min(steps.length - 1, Math.floor(p * steps.length));
+    const step = $("#st-step");
+    if (step && step.textContent !== steps[idx]) step.textContent = steps[idx];
+  }
+}
+
+function renderComposer(d, job) {
+  const box = $("#st-bottom");
+  if (!box) return;
+  if (job) {
+    if (box.dataset.mode === "building") return;
+    box.dataset.mode = "building";
+    box.innerHTML = `<div class="composer building">
+      ${icon("hex", 'class="hex"')}
+      <div class="status">בונה<span class="dots"></span></div>
+      <button class="open-chat" id="st-chat">פתח צ׳אט ${icon("chevUp")}</button>
+      <button class="stop" id="st-stop" aria-label="עצירה"><i></i></button>
+    </div>`;
+    $("#st-stop").onclick = () => job.ctrl.abort();
+    $("#st-chat").onclick = () => openChat(d);
+    return;
+  }
+  if (box.dataset.mode === "idle") return;
+  box.dataset.mode = "idle";
+  const ideas = d.html
+    ? d.kind === "simulation"
+      ? ["הוסף סליידרים לשליטה", "צבעים יותר חיים", "הוסף כפתור איפוס", "תן לאצבע להשפיע"]
+      : ["תעשה את זה קשה יותר", "הוסף בוס בסוף", "הוסף מטבעות וחנות", "אפקטים מטורפים יותר", "הוסף מוזיקה"]
+    : [];
+  box.innerHTML = `${ideas.length ? `<div class="idea-row" style="margin-bottom:10px">${ideas.map((t) => `<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
+    <form class="composer" id="st-form">
+      <button type="button" class="plus" id="st-plus" aria-label="היסטוריה">${icon("plus")}</button>
+      <textarea id="st-input" rows="1" placeholder="${d.html ? "מה תרצו לשנות?" : "תארו מה לבנות..."}"></textarea>
+      <button class="send" id="st-send" disabled aria-label="שליחה">${icon("up")}</button>
+    </form>`;
+  const ta = $("#st-input");
+  const send = $("#st-send");
+  const grow = () => {
+    ta.style.height = "auto";
+    ta.style.height = Math.min(ta.scrollHeight, 120) + "px";
+    send.disabled = !ta.value.trim();
+  };
+  ta.oninput = grow;
+  ta.onkeydown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      $("#st-form").requestSubmit();
+    }
+  };
+  $("#st-form").onsubmit = (e) => {
+    e.preventDefault();
+    const v = ta.value.trim();
+    if (!v) return;
+    ta.value = "";
+    runJob(d.id, v);
+  };
+  $("#st-plus").onclick = () => openChat(d);
+  box.querySelectorAll("[data-t]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        ta.value = b.dataset.t;
+        grow();
+        ta.focus();
+      }),
+  );
+}
+
+function openChat(d) {
+  const body = d.chat.length
+    ? d.chat
+        .map(
+          (m) =>
+            `<div class="msg ${m.role}">${esc(m.text)}${
+              m.role === "ai" && m.v && m.v !== d.versions.length && d.versions[m.v - 1]
+                ? `<div class="ver"><button data-v="${m.v}">${icon("history", 'style="width:14px;height:14px;display:inline"')} חזרה לגרסה ${m.v}</button></div>`
+                : ""
+            }</div>`,
+        )
+        .join("") + (jobs[d.id] ? `<div class="msg ai">עובד על זה…</div>` : "")
+    : `<div class="empty">עוד לא היו שינויים</div>`;
+  sheet("היסטוריית הפרויקט", body, (wrap, close) => {
+    const b = wrap.querySelector(".body");
+    b.scrollTop = b.scrollHeight;
+    b.onclick = (e) => {
+      const v = e.target.closest("[data-v]");
+      if (!v || jobs[d.id]) return;
+      const ver = d.versions[+v.dataset.v - 1];
+      d.html = ver.html;
+      d.versions.push({ html: ver.html, prompt: `שחזור גרסה ${v.dataset.v}`, at: Date.now() });
+      d.chat.push({ role: "ai", text: `שחזרתי את גרסה ${v.dataset.v}`, at: Date.now(), v: d.versions.length });
+      d.updatedAt = Date.now();
+      save();
+      close();
+      studioRefresh(d.id);
+    };
   });
 }
-sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
 
-function sheetTask() {
-  openSheet(`
-  ${topbar(`<button class="txt-btn" data-act="close">ביטול</button>`, "משימה חדשה", `<button class="txt-btn end" data-act="saveTask">שמור</button>`)}
-  <div class="input-card"><input id="fTitle" dir="auto" placeholder="מה צריך לעשות?" /></div>
-  <div class="group">
-  <div class="frow">
-    <span class="lbl">פרויקט ${ic("chev")}</span><span class="val" id="vProj">בחר פרויקט</span>${ic("folder")}
-    <select id="fProj" onchange="document.getElementById('vProj').textContent=this.selectedOptions[0].text"><option value="">בחר פרויקט</option>${S.projects.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>
-  </div>
-  <div class="frow">
-    <span class="lbl">תאריך</span><span class="val" id="vDue">היום</span>${ic("calendar")}
-    <input class="overlay" id="fDue" type="date" value="${todayISO()}" onclick="try{this.showPicker()}catch(e){}" onchange="document.getElementById('vDue').textContent=window.__due(this.value)" />
-  </div>
-  <div class="frow">
-    <span class="lbl">עדיפות</span><span class="val" id="vPri">בינונית</span>${ic("flag")}
-    <select id="fPri" onchange="document.getElementById('vPri').textContent=this.selectedOptions[0].text"><option value="low">נמוכה</option><option value="medium" selected>בינונית</option><option value="high">גבוהה</option></select>
-  </div>
-  <div class="frow">
-    <span class="lbl">הערות</span><input class="note" id="fNote" dir="auto" placeholder="הוסף הערה (לא חובה)" />
-  </div>
-  </div>`, true);
-  setTimeout(() => $("#fTitle")?.focus(), 50);
-}
-window.__due = dueLabel;
-
-let pickIcon = "folder";
-function sheetProject(p) {
-  pickIcon = p?.icon && PICONS[p.icon] ? p.icon : "folder";
-  openSheet(`
-  ${topbar(`<button class="txt-btn" data-act="close">ביטול</button>`, p ? "עריכת פרויקט" : "פרויקט חדש", `<button class="txt-btn end" data-act="saveProject" data-id="${p?.id || ""}">שמור</button>`)}
-  <div class="input-card"><input id="pName" dir="auto" value="${esc(p?.name || "")}" placeholder="שם הפרויקט" /></div>
-  <div class="icon-pick">${Object.keys(PICONS).map((k) => `<button class="c-${PICONS[k]} ${k === pickIcon ? "on" : ""}" data-act="pickIcon" data-id="${k}">${ic(k)}</button>`).join("")}</div>
-  <div class="field"><label>התקדמות</label><input id="pProg" type="range" min="0" max="100" step="5" value="${p?.progress ?? 0}" oninput="document.getElementById('pPv').textContent=this.value+'%'" /><b id="pPv">${p?.progress ?? 0}%</b></div>
-  ${p ? `<button class="btn danger" data-act="delProject" data-id="${p.id}">מחק פרויקט</button>` : ""}`);
-}
-function sheetIdea() {
-  openSheet(`
-  ${topbar(`<button class="txt-btn" data-act="close">ביטול</button>`, "רעיון חדש", `<button class="txt-btn end" data-act="saveIdea">שמור</button>`)}
-  <div class="field full"><textarea id="iText" rows="4" dir="auto" placeholder="מה הרעיון?"></textarea></div>`);
-  setTimeout(() => $("#iText")?.focus(), 50);
-}
-function sheetAdd() {
-  openSheet(`
-  ${topbar("", "מה להוסיף?", `<button class="icon-btn" data-act="close" aria-label="סגור">${ic("x")}</button>`)}
-  <div class="stack">
-    <button class="btn" data-act="newTask">${ic("checkCircle")} משימה</button>
-    <button class="btn ghost" data-act="newProject">${ic("folder")} פרויקט</button>
-    <button class="btn ghost" data-act="newIdea">${ic("bulbLine")} רעיון</button>
-    <button class="btn ghost" data-act="openAgent">${ic("sparkles")} לבקש מהעוזר האישי</button>
-  </div>`);
-}
-
-/* ================= Actions ================= */
-const actions = {
-  toggle(id) { const t = S.tasks.find((x) => x.id === id); if (!t) return; t.done = !t.done; t.doneAt = t.done ? Date.now() : null; },
-  delTask(id) { S.tasks = S.tasks.filter((x) => x.id !== id); },
-  newTask() { sheetTask(); return false; },
-  newProject() { sheetProject(); return false; },
-  newIdea() { sheetIdea(); return false; },
-  openAgent() { closeSheet(); go("agent"); return false; },
-  editProject(id) { sheetProject(S.projects.find((p) => p.id === id)); return false; },
-  pickIcon(id, el) { pickIcon = id; el.parentElement.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === el)); return false; },
-  close() { closeSheet(); return false; },
-  saveTask() {
-    const title = $("#fTitle").value.trim();
-    if (!title) { $("#fTitle").focus(); return false; }
-    S.tasks.unshift({ id: uid(), title, due: $("#fDue").value || todayISO(), tag: "", priority: $("#fPri").value, projectId: $("#fProj").value || null, note: $("#fNote").value.trim(), done: false, createdAt: Date.now() });
-    closeSheet();
-  },
-  saveProject(id) {
-    const name = $("#pName").value.trim();
-    if (!name) { $("#pName").focus(); return false; }
-    const progress = Number($("#pProg").value), status = progress >= 100 ? "done" : "active";
-    const p = S.projects.find((x) => x.id === id);
-    if (p) Object.assign(p, { name, icon: pickIcon, progress, status, updatedAt: Date.now() });
-    else S.projects.unshift({ id: uid(), name, icon: pickIcon, progress, status, updatedAt: Date.now() });
-    closeSheet();
-  },
-  delProject(id) { ask("למחוק את הפרויקט?", "מחק").then((ok) => { if (!ok) return; S.projects = S.projects.filter((p) => p.id !== id); save(); render(); }); return false; },
-  saveIdea() { const text = $("#iText").value.trim(); if (!text) return false; S.ideas.unshift({ id: uid(), text, createdAt: Date.now() }); closeSheet(); },
-  delIdea(id) { S.ideas = S.ideas.filter((i) => i.id !== id); },
-  forget(id) { S.memory = S.memory.filter((m) => m.id !== id); },
-  clearChat() { ask("לנקות את היסטוריית השיחה? הזיכרון לטווח ארוך יישמר.", "נקה").then((ok) => { if (!ok) return; S.chat = []; save(); toast("השיחה נוקתה"); }); return false; },
-  resetAll() { ask("לאפס את כל הנתונים? אי אפשר לבטל את זה.", "אפס").then((ok) => { if (!ok) return; S = seed(); save(); render(); toast("הנתונים אופסו"); }); return false; },
-  saveSettings() {
-    S.user.name = $("#sName").value.trim() || S.user.name;
-    S.user.avatar = $("#sAvatar").value.trim() || S.user.avatar;
-    S.settings.focus = Math.max(1, +$("#sFocus").value || 25);
-    S.settings.short = Math.max(1, +$("#sShort").value || 5);
-    S.settings.long = Math.max(1, +$("#sLong").value || 15);
-    if (!T.endAt) T.left = null;
-    toast("נשמר ✓");
-  },
-  suggest(_, el) { sendMsg(el.textContent); return false; },
-  tToggle() {
-    if (T.endAt) { T.left = Math.max(0, Math.round((T.endAt - Date.now()) / 1000)); T.endAt = null; clearInterval(T.iv); }
-    else { T.endAt = Date.now() + T.left * 1000; T.iv = setInterval(tick, 250); }
-    paintTimer(); return false;
-  },
-  tReset() { clearInterval(T.iv); T.endAt = null; T.left = modeMins() * 60; paintTimer(); return false; },
-  tStop() {
-    if (T.endAt && T.mode === "focus") {
-      const mins = Math.floor((S.settings.focus * 60 - Math.round((T.endAt - Date.now()) / 1000)) / 60);
-      if (mins > 0) S.focusLog.push({ date: todayISO(), minutes: mins });
-    }
-    clearInterval(T.iv); T.endAt = null; T.left = modeMins() * 60; save(); paintTimer(); return false;
-  },
-};
-
-document.addEventListener("click", (e) => {
-  const nav = e.target.closest("[data-nav]");
-  if (nav) return go(nav.dataset.nav);
-  if (e.target.closest("[data-done-all]")) { tabState.tasks = "done"; return go("tasks"); }
-  const a = e.target.closest("[data-act]");
-  const g = e.target.closest("[data-go]");
-  if (g && !a) { closeSheet(); return go(g.dataset.go); }
-  const segBtn = e.target.closest("[data-seg] button");
-  if (segBtn) {
-    const name = segBtn.closest("[data-seg]").dataset.seg;
-    if (name === "timer") {
-      const switchMode = () => { clearInterval(T.iv); T.endAt = null; T.mode = segBtn.dataset.val; T.left = modeMins() * 60; render(); };
-      if (T.endAt) { ask("להחליף מצב ולעצור את הטיימר?", "החלף").then((ok) => ok && switchMode()); return; }
-      return switchMode();
-    } else tabState[name] = segBtn.dataset.val;
-    return render();
+async function renameDraft(d) {
+  const v = await dialog({
+    html: `<h3>שם היצירה</h3><input class="field" id="rn" maxlength="60" value="${esc(d.title)}">`,
+    actions: [{ label: "ביטול" }, { label: "שמירה", primary: true, value: (r) => $("#rn", r).value.trim() || false }],
+    onOpen: (r) => $("#rn", r).select(),
+  });
+  if (v && v !== "ביטול") {
+    d.title = v;
+    d.titleLocked = true;
+    save();
+    studioRefresh(d.id);
   }
-  if (a && actions[a.dataset.act]) {
+}
+
+function studioMenu(d) {
+  const items = [
+    ["edit", "שינוי שם", "rename"],
+    ["refresh", "הפעלה מחדש", "reload"],
+    ["history", "היסטוריה וגרסאות", "history"],
+    ["download", "הורדת קובץ HTML", "download"],
+    ...(d.publishedId ? [["play", "צפייה בגלריה", "view"]] : []),
+    ["trash", "מחיקת הטיוטה", "delete"],
+  ];
+  sheet(
+    esc(d.title),
+    items.map(([ic, l, a]) => `<button class="menu-item ${a === "delete" ? "danger" : ""}" data-a="${a}">${icon(ic)}${l}</button>`).join(""),
+    (wrap, close) => {
+      wrap.querySelector(".body").onclick = async (e) => {
+        const b = e.target.closest("[data-a]");
+        if (!b) return;
+        close();
+        const a = b.dataset.a;
+        if (a === "rename") renameDraft(d);
+        if (a === "history") openChat(d);
+        if (a === "view") go(`/play/${d.publishedId}`);
+        if (a === "reload") {
+          studio.html = null;
+          studioRefresh(d.id);
+        }
+        if (a === "download" && d.html) {
+          const url = URL.createObjectURL(new Blob([d.html], { type: "text/html" }));
+          const link = Object.assign(document.createElement("a"), { href: url, download: `${d.title}.html` });
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+        if (a === "delete") {
+          const ok = await dialog({
+            html: `<div style="font-size:48px">🗑️</div><h3>למחוק את הטיוטה?</h3><p>${d.publishedId ? "היצירה תישאר בגלריה, רק הטיוטה תימחק." : "אי אפשר לשחזר אחרי המחיקה."}</p>`,
+            actions: [{ label: "ביטול" }, { label: "מחיקה", primary: true, value: () => "del" }],
+          });
+          if (ok === "del") {
+            jobs[d.id]?.ctrl.abort();
+            delete S.drafts[d.id];
+            save();
+            go("/profile");
+          }
+        }
+      };
+    },
+  );
+}
+
+async function publishDraft(d) {
+  if (!d.html || jobs[d.id]) return;
+  if (!S.user.onboarded) await onboarding();
+  const EMOJIS = [d.emoji, "🎮", "🚀", "👾", "🌀", "⭐", "🔥", "🧪", "🐸", "🌊", "🎯", "🏎️"].filter((v, i, a) => a.indexOf(v) === i).slice(0, 12);
+  const res = await dialog({
+    html: `<h3>${d.publishedId ? "עדכון בגלריה" : "פרסום לגלריה"}</h3><p>${d.publishedId ? "הגרסה החדשה תחליף את הקיימת" : "כולם יוכלו לשחק, לעשות לייק ורמיקס"}</p>
+      <div class="emoji-pick">${EMOJIS.map((e) => `<button data-e="${e}" class="${e === d.emoji ? "on" : ""}">${e}</button>`).join("")}</div>
+      <input class="field" id="pb-title" maxlength="60" placeholder="שם" value="${esc(d.title)}">
+      <textarea class="field" id="pb-desc" maxlength="200" placeholder="משפט אחד שיגרום לאנשים לשחק">${esc(d.description)}</textarea>`,
+    actions: [
+      { label: "ביטול" },
+      {
+        label: d.publishedId ? "עדכון" : "פרסום 🚀",
+        primary: true,
+        orange: true,
+        value: (r) => ({ title: $("#pb-title", r).value.trim(), description: $("#pb-desc", r).value.trim(), emoji: $(".emoji-pick .on", r)?.dataset.e }),
+      },
+    ],
+    onOpen: (r) =>
+      r.querySelectorAll(".emoji-pick button").forEach((b) => (b.onclick = () => r.querySelectorAll(".emoji-pick button").forEach((o) => o.classList.toggle("on", o === b)))),
+  });
+  if (!res || res === "ביטול") return;
+  d.title = res.title || d.title;
+  d.description = res.description;
+  d.emoji = res.emoji || d.emoji;
+  const first = !d.publishedId;
+  try {
+    const { game } = await api("/api/games", {
+      method: "POST",
+      body: {
+        action: "publish",
+        game: {
+          id: d.publishedId || undefined,
+          title: d.title,
+          description: d.description,
+          emoji: d.emoji,
+          kind: d.kind,
+          hue: d.hue,
+          html: d.html,
+          remixOf: d.remixOf,
+          authorId: S.user.id,
+          authorName: S.user.name,
+          authorAvatar: S.user.avatar,
+        },
+      },
+    });
+    d.publishedId = game.id;
+    save();
+    studioRefresh(d.id);
+    checkIn();
+    if (first) {
+      bump("published");
+      confetti();
+      addXP(50, "פרסום");
+      setTimeout(() => mysteryChest("היצירה שלכם באוויר!"), 900);
+    } else toast("✓ עודכן בגלריה");
+  } catch (err) {
+    toast("⚠️ " + err.message);
+  }
+}
+
+// ---------------------------------------------------------------- play
+async function renderPlay(app, id) {
+  app.innerHTML = `<div class="play">
+    <div class="play-top">
+      <button class="circle-btn" id="pl-back" aria-label="חזרה">${icon("back")}</button>
+      <div class="title-pill"><b id="pl-title">טוען…</b><small id="pl-by"></small></div>
+      <button class="circle-btn" id="pl-reload" aria-label="מחדש">${icon("refresh")}</button>
+    </div>
+    <iframe id="pl-frame" sandbox="allow-scripts allow-pointer-lock" allow="autoplay; fullscreen; gamepad" title="משחק"></iframe>
+    <div class="play-bar">
+      <button id="pl-like">${icon("heart")}<span>0</span></button>
+      <button id="pl-share">${icon("share")}<span>שיתוף</span></button>
+      <button class="remix-btn" id="pl-remix">${icon("remix")}<span>רמיקס</span></button>
+      <button id="pl-next">${icon("next")}<span>הבא</span></button>
+    </div>
+  </div>`;
+  $("#pl-back").onclick = () => (history.length > 1 ? history.back() : go("/"));
+  let game;
+  try {
+    ({ game } = await api(`/api/games?id=${encodeURIComponent(id)}&user=${encodeURIComponent(S.user.id)}`));
+  } catch (err) {
+    $("#pl-title").textContent = err.message;
+    return;
+  }
+  if (route.name !== "play" || route.id !== id) return;
+  const mine = game.authorId === S.user.id;
+  $("#pl-title").textContent = `${game.emoji} ${game.title}`;
+  $("#pl-by").textContent = `${game.authorAvatar} ${game.authorName} · ${fmt(game.plays)} משחקים`;
+  const frame = $("#pl-frame");
+  frame.srcdoc = game.html;
+  $("#pl-reload").onclick = () => (frame.srcdoc = game.html);
+
+  const likeBtn = $("#pl-like");
+  const paintLike = () => {
+    likeBtn.classList.toggle("liked", game.liked);
+    likeBtn.querySelector("span").textContent = fmt(game.likes);
+  };
+  paintLike();
+  likeBtn.onclick = async () => {
+    game.liked = !game.liked;
+    game.likes += game.liked ? 1 : -1;
+    paintLike();
+    if (game.liked) {
+      likeBtn.classList.remove("pop");
+      void likeBtn.offsetWidth;
+      likeBtn.classList.add("pop");
+    }
+    try {
+      const r = await api("/api/games", { method: "POST", body: { action: "like", id, userId: S.user.id, on: game.liked } });
+      game.likes = r.likes;
+      paintLike();
+      if (game.liked && !S.user.liked.includes(id)) {
+        S.user.liked.push(id);
+        bump("likes");
+        addXP(2, "לייק");
+      } else if (!game.liked) S.user.liked = S.user.liked.filter((x) => x !== id);
+      save();
+    } catch (err) {
+      toast("⚠️ " + err.message);
+    }
+  };
+
+  $("#pl-share").onclick = async () => {
+    const url = `${location.origin}/#/play/${id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: game.title, text: game.description || "תנסו את המשחק הזה", url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast("🔗 הקישור הועתק");
+      }
+    } catch {}
+  };
+
+  const remix = $("#pl-remix");
+  if (mine) remix.innerHTML = `${icon("edit")}<span>עריכה</span>`;
+  remix.onclick = () => {
+    if (mine) {
+      const existing = Object.values(S.drafts).find((d) => d.publishedId === id);
+      if (existing) return go(`/studio/${existing.id}`);
+      const did = newDraft({ from: { ...game, publishedId: id, note: "פתחתי את היצירה שלכם לעריכה" } });
+      return go(`/studio/${did}`);
+    }
+    const did = newDraft({ from: { ...game, title: `רמיקס: ${game.title}`.slice(0, 60), remixOf: id, note: `רמיקס של "${game.title}" מאת ${game.authorName}. מה לשנות?` } });
+    bump("remixes");
+    addXP(15, "רמיקס");
+    go(`/studio/${did}`);
+  };
+
+  $("#pl-next").onclick = async () => {
+    if (!galleryCache.length) {
+      try {
+        galleryCache = (await api(`/api/games?sort=trending&user=${S.user.id}`)).games;
+      } catch {}
+    }
+    const list = galleryCache.filter((g) => g.id !== id);
+    if (!list.length) return;
+    const unplayed = list.filter((g) => !(S.user.played || []).includes(g.id));
+    const pool = unplayed.length ? unplayed : list;
+    const next = pool[Math.floor(Math.random() * Math.min(pool.length, 6))];
+    location.replace(`#/play/${next.id}`);
+  };
+
+  // count a play after a few seconds of actual playing
+  setTimeout(async () => {
+    if (route.name !== "play" || route.id !== id) return;
+    try {
+      await api("/api/games", { method: "POST", body: { action: "play", id } });
+    } catch {}
+    S.user.played = [...new Set([...(S.user.played || []), id])].slice(-300);
+    checkIn();
+    bump("plays");
+    const today = dayKey();
+    if (S.user.playsToday.day !== today) S.user.playsToday = { day: today, n: 0 };
+    if (S.user.playsToday.n < 10 && !mine) {
+      S.user.playsToday.n++;
+      addXP(5, "משחק");
+    }
+    save();
+  }, 5000);
+}
+
+// ---------------------------------------------------------------- profile
+const profileTab = { v: "published" };
+async function renderProfile(app) {
+  const u = S.user;
+  const L = levelInfo();
+  const nextRank = RANKS.find((r) => r[0] > L.lvl);
+  const week = [...Array(7)].map((_, i) => {
+    const d = new Date(Date.now() - (6 - i) * 864e5);
+    return { k: dayKey(d), lbl: ["א", "ב", "ג", "ד", "ה", "ו", "ש"][d.getDay()] };
+  });
+  const nextBadge = BADGES.filter((b) => !u.badges[b.id]).sort((a, b) => b.get(u) / b.target - a.get(u) / a.target)[0];
+  const drafts = Object.values(S.drafts).sort((a, b) => b.updatedAt - a.updatedAt);
+
+  app.innerHTML = `<main class="screen">
+    ${headerHtml()}
+    <section class="profile-head">
+      <div class="avatar">${esc(u.avatar)}<span class="lvl">${L.lvl}</span></div>
+      <h1>${esc(u.name || "אורח/ת")} <button id="pf-edit" aria-label="עריכה">${icon("edit")}</button></h1>
+      <div class="rank">${L.rankIcon} ${L.rank}</div>
+    </section>
+    <section class="xp-card">
+      <div class="row"><span>רמה ${L.lvl}</span><span dir="ltr">${L.into} / ${L.need} XP</span></div>
+      <div class="bar"><i style="width:0" data-w="${Math.round(L.pct * 100)}%"></i></div>
+      <small>עוד <b><bdi>${L.need - L.into} XP</bdi></b> לרמה ${L.lvl + 1}${nextRank ? ` · דרגת ${nextRank[2]} ${nextRank[1]} ברמה ${nextRank[0]}` : ""}</small>
+    </section>
+    <div class="streak-week">${week
+      .map((w) => `<div><i class="${(u.days || []).includes(w.k) ? "on" : ""} ${w.k === dayKey() ? "today" : ""}">${(u.days || []).includes(w.k) ? "🔥" : ""}</i>${w.lbl}</div>`)
+      .join("")}</div>
+    <div class="stats" id="pf-stats">
+      <div class="stat"><b>${u.stats.created}</b><span>יצירות</span></div>
+      <div class="stat"><b id="pf-plays">–</b><span>שיחקו אצלכם</span></div>
+      <div class="stat"><b id="pf-likes">–</b><span>לייקים שקיבלתם</span></div>
+    </div>
+    ${
+      nextBadge
+        ? `<div class="banner" style="margin-top:12px">${nextBadge.ic} <span>עוד <b>${nextBadge.target - nextBadge.get(u)}</b> ל״${nextBadge.name}״ – ${nextBadge.desc}</span></div>`
+        : ""
+    }
+    <div class="section-title"><h2>הישגים</h2><span class="muted">${Object.keys(u.badges).length}/${BADGES.length}</span></div>
+    <div class="badges">${BADGES.map((b) => {
+      const have = !!u.badges[b.id];
+      const pct = Math.min(100, Math.round((b.get(u) / b.target) * 100));
+      return `<div class="badge-item ${have ? "" : "locked"}"><div class="ic">${b.ic}</div><b>${b.name}</b><small>${b.desc}</small>${have ? "" : `<div class="mini"><i style="width:${pct}%"></i></div>`}</div>`;
+    }).join("")}</div>
+    <div class="section-title"><h2>היצירות שלי</h2></div>
+    <div class="chips" id="pf-tabs">
+      ${[["published", "פורסמו"], ["drafts", `טיוטות (${drafts.length})`], ["liked", "אהבתי"]]
+        .map(([k, l]) => `<button class="chip ${profileTab.v === k ? "on" : ""}" data-t="${k}">${l}</button>`)
+        .join("")}
+    </div>
+    <div class="grid" id="pf-list" style="margin-top:14px"></div>
+  </main>`;
+  requestAnimationFrame(() => {
+    const bar = $(".xp-card .bar i");
+    if (bar) bar.style.width = bar.dataset.w;
+  });
+  $("#pf-edit").onclick = onboarding;
+  $("#pf-tabs").onclick = (e) => {
+    const b = e.target.closest("[data-t]");
+    if (!b) return;
+    profileTab.v = b.dataset.t;
+    $("#pf-tabs").querySelectorAll("button").forEach((o) => o.classList.toggle("on", o === b));
+    fillList();
+  };
+  $("#pf-list").onclick = (e) => {
+    const c = e.target.closest("[data-id],[data-draft]");
+    if (!c) return;
+    if (c.dataset.draft) go(`/studio/${c.dataset.draft}`);
+    else go(`/play/${c.dataset.id}`);
+  };
+
+  let mine = null;
+  let liked = null;
+  async function fillList() {
+    const list = $("#pf-list");
+    if (!list) return;
+    const emptyMsg = (em, t, cta) =>
+      `<div class="empty" style="grid-column:1/-1"><div class="big">${em}</div>${t}${cta ? `<div style="margin-top:14px"><a class="pill-btn" href="#/create" style="text-decoration:none">${icon("plus")} יצירה חדשה</a></div>` : ""}</div>`;
+    if (profileTab.v === "drafts") {
+      list.innerHTML = drafts.length ? drafts.map(draftCardHtml).join("") : emptyMsg("📝", "אין טיוטות כרגע", true);
+      return;
+    }
+    if (profileTab.v === "published") {
+      if (!mine) list.innerHTML = '<div class="skeleton"></div>'.repeat(2);
+      else list.innerHTML = mine.length ? mine.map(cardHtml).join("") : emptyMsg("🚀", "עוד לא פרסמתם כלום. היצירה הראשונה מחכה לכם", true);
+      return;
+    }
+    if (!liked) {
+      list.innerHTML = '<div class="skeleton"></div>'.repeat(2);
+      try {
+        liked = u.liked.length ? (await api(`/api/games?ids=${u.liked.join(",")}&user=${u.id}`)).games : [];
+      } catch {
+        liked = [];
+      }
+      if (profileTab.v !== "liked") return;
+    }
+    list.innerHTML = liked.length ? liked.map(cardHtml).join("") : emptyMsg("❤️", "משחקים שתאהבו יופיעו כאן");
+  }
+  fillList();
+  try {
+    mine = (await api(`/api/games?author=${encodeURIComponent(u.id)}&sort=new&user=${u.id}`)).games;
+  } catch {
+    mine = [];
+  }
+  if (route.name !== "profile") return;
+  $("#pf-plays").textContent = fmt(mine.reduce((s, g) => s + g.plays, 0));
+  $("#pf-likes").textContent = fmt(mine.reduce((s, g) => s + g.likes, 0));
+  fillList();
+}
+
+// ---------------------------------------------------------------- boot
+window.addEventListener("beforeunload", (e) => {
+  if (Object.keys(jobs).length) {
     e.preventDefault();
-    const r = actions[a.dataset.act](a.dataset.id, a);
-    if (r !== false) { save(); render(); }
+    e.returnValue = "";
   }
 });
-$("#addBtn").addEventListener("click", sheetAdd);
-
-/* Tab bar icons + live clock in the desktop phone frame */
-document.querySelectorAll("[data-icon]").forEach((el) => { el.outerHTML = ic(el.dataset.icon); });
-const clock = () => { const d = new Date(); $("#clock").textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
-clock(); setInterval(clock, 30000);
-
-go("home");
+render();

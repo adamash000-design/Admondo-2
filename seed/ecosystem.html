@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1a10;font-family:system-ui,sans-serif;color:#eaffea}
+canvas{display:block;width:100vw;height:100dvh}
+#panel{position:fixed;bottom:12px;left:12px;right:12px;background:rgba(10,25,14,.85);border:1px solid #2a4a30;border-radius:18px;padding:12px 14px;display:grid;gap:8px;font-size:14px}
+label{display:flex;align-items:center;gap:10px}label span{width:92px}input{flex:1;accent-color:#7ddc6f}
+#stats{position:fixed;top:12px;right:12px;left:12px;display:flex;gap:8px;justify-content:center;font-weight:700}
+#stats div{background:rgba(10,25,14,.8);border-radius:999px;padding:6px 12px}
+#graph{position:fixed;top:52px;left:12px;right:12px;height:50px;width:calc(100vw - 24px)}
+</style></head><body><canvas id="c"></canvas><canvas id="graph"></canvas>
+<div id="stats"><div>🐰 <b id="nr">0</b></div><div>🦊 <b id="nf">0</b></div><div>🌿 <b id="ng">0</b></div></div>
+<div id="panel"><label><span>צמיחת עשב</span><input id="grow" type="range" min="1" max="20" value="8"></label><label><span>מהירות שועלים</span><input id="fs" type="range" min="10" max="40" value="22"></label><div style="opacity:.7;text-align:center">הקישו על המסך כדי להוסיף ארנבים</div></div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),gc=document.getElementById('graph'),gx=gc.getContext('2d');let W,H,D=devicePixelRatio||1;
+function rs(){W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;x.setTransform(D,0,0,D,0,0);gc.width=(W-24)*D;gc.height=50*D;gx.setTransform(D,0,0,D,0,0)}rs();addEventListener('resize',rs);
+const R=(a,b)=>a+Math.random()*(b-a);let grass=[],rab=[],fox=[],hist=[];
+const mk=(t,px,py)=>({x:px??R(0,W),y:py??R(0,H),a:R(0,6.28),e:t==='r'?60:120,age:0});
+for(let i=0;i<120;i++)grass.push({x:R(0,W),y:R(0,H)});for(let i=0;i<40;i++)rab.push(mk('r'));for(let i=0;i<6;i++)fox.push(mk('f'));
+addEventListener('pointerdown',e=>{if(e.target===c)for(let i=0;i<6;i++)rab.push(mk('r',e.clientX+R(-20,20),e.clientY+R(-20,20)))});
+function near(a,list,r){let best=null,bd=r*r;for(const b of list){const d=(a.x-b.x)**2+(a.y-b.y)**2;if(d<bd){bd=d;best=b}}return best}
+function move(a,tg,sp,flee){if(tg){const ang=Math.atan2(tg.y-a.y,tg.x-a.x)+(flee?Math.PI:0);let d=ang-a.a;d=Math.atan2(Math.sin(d),Math.cos(d));a.a+=d*.15}else a.a+=R(-.3,.3);a.x=(a.x+Math.cos(a.a)*sp+W)%W;a.y=(a.y+Math.sin(a.a)*sp+H)%H}
+let t=0;function loop(){requestAnimationFrame(loop);t++;const gr=+document.getElementById('grow').value,fs=+document.getElementById('fs').value/10;
+if(grass.length<600)for(let i=0;i<gr/4;i++)if(Math.random()<.5)grass.push({x:R(0,W),y:R(0,H)});
+const born=[];for(const r of rab){const f=near(r,fox,70);const g=f?null:near(r,grass,90);move(r,f||g,f?2.2:1.4,!!f);r.e-=.12;r.age++;if(g&&(r.x-g.x)**2+(r.y-g.y)**2<64){g.dead=1;r.e+=25}if(r.e>90&&Math.random()<.02){r.e-=40;born.push(mk('r',r.x,r.y))}}
+grass=grass.filter(g=>!g.dead);rab.push(...born);
+const fb=[];for(const f of fox){const r=near(f,rab,140);move(f,r,fs,false);f.e-=.18;if(r&&(f.x-r.x)**2+(f.y-r.y)**2<100){r.e=-1;f.e+=45}if(f.e>200&&Math.random()<.01){f.e-=90;fb.push(mk('f',f.x,f.y))}}
+fox.push(...fb);rab=rab.filter(r=>r.e>0&&r.age<3000);fox=fox.filter(f=>f.e>0);if(!fox.length&&Math.random()<.003)fox.push(mk('f'));
+x.fillStyle='#0d1a10';x.fillRect(0,0,W,H);x.fillStyle='#2f7a35';for(const g of grass)x.fillRect(g.x-2,g.y-2,4,4);
+x.font='18px serif';x.textAlign='center';x.textBaseline='middle';for(const r of rab)x.fillText('🐰',r.x,r.y);x.font='24px serif';for(const f of fox)x.fillText('🦊',f.x,f.y);
+if(t%10===0){hist.push([rab.length,fox.length]);if(hist.length>200)hist.shift()}
+const gw=W-24;gx.clearRect(0,0,gw,50);gx.fillStyle='rgba(10,25,14,.7)';gx.fillRect(0,0,gw,50);const mx=Math.max(50,...hist.map(h=>h[0]));
+[[0,'#f5e6a8'],[1,'#ff8a3d']].forEach(([k,col])=>{gx.strokeStyle=col;gx.lineWidth=2;gx.beginPath();hist.forEach((h,i)=>{const px=i/200*gw,py=48-h[k]/(k?mx/4:mx)*44;i?gx.lineTo(px,py):gx.moveTo(px,py)});gx.stroke()});
+document.getElementById('nr').textContent=rab.length;document.getElementById('nf').textContent=fox.length;document.getElementById('ng').textContent=grass.length}
+loop();
+</script></body></html>
