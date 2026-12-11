@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>מקליט קול</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE: quiet, technical, trustworthy — a field recorder you leave running.
+   IDEA: a pocket dictaphone's VU meter: live level trace with the trigger line drawn on it.
+   PICTURE: scrolling level history (canvas) with noise floor + threshold, red when recording.
+   COLOUR/TYPE: near-black ground, signal green for listening, recording red; system Hebrew sans.
+   LAYOUT: one column: status, meter, big button, stats, settings, recordings list. */
+:root{--bg:#0b0f14;--card:#141a22;--line:#233040;--ink:#e8eef5;--mut:#8796a8;--ok:#3ddc97;--rec:#ff4d5e;--acc:#6cb6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+h1{font-size:24px;margin:4px 0 2px;font-weight:700}
+.sub{color:var(--mut);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+#status{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--mut);flex:none}
+.listen .dot{background:var(--ok);box-shadow:0 0 0 6px #3ddc9722}
+.recording .dot{background:var(--rec);box-shadow:0 0 0 8px #ff4d5e33;animation:p 1s infinite}
+@keyframes p{50%{box-shadow:0 0 0 3px #ff4d5e22}}
+@media(prefers-reduced-motion:reduce){.recording .dot{animation:none}}
+#meterWrap{position:relative;height:150px;margin-top:12px;border-radius:12px;overflow:hidden;background:#0a0e13;border:1px solid var(--line)}
+#meter{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-inline-end:5px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#go{width:100%;font-size:20px;font-weight:700;padding:16px;background:var(--ok);color:#04140c;margin-top:14px}
+#go.on{background:var(--rec);color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1 1 140px;background:#1d2631;padding:10px 12px;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.stats b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--mut)}
+label.set{display:block;margin:12px 0 4px;font-weight:600;font-size:15px}
+.hint{font-size:13px;color:var(--mut);margin:2px 0 0}
+input[type=range]{width:100%;height:32px;accent-color:var(--ok)}
+select{font:inherit;font-size:16px;width:100%;padding:10px;background:#1d2631;color:var(--ink);border:1px solid var(--line);border-radius:12px;min-height:44px}
+.chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--ok)}
+details summary{cursor:pointer;font-weight:700;font-size:17px;min-height:32px;list-style-position:inside}
+.day{color:var(--mut);font-size:14px;font-weight:600;margin:16px 0 6px}
+.clip{border-top:1px solid var(--line);padding:10px 0}
+.clip .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.clip .t{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clip .m{font-size:13px;color:var(--mut);white-space:nowrap}
+.clip audio{width:100%;height:40px;margin-top:6px}
+.clip .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.clip .acts button{background:#1d2631;font-size:14px;padding:6px 12px;min-height:38px}
+.clip .acts .del{color:#ff8a95}
+.star{color:#ffd166}
+.empty{color:var(--mut);text-align:center;padding:18px 0}
+.warn{background:#2a1d10;border-color:#5a3b17;color:#ffd9a8;font-size:14px}
+#err{display:none}
+#black{position:fixed;inset:0;background:#000;z-index:9;display:none;align-items:flex-end;justify-content:center;padding-bottom:40px;color:#222;font-size:13px;user-select:none}
+#black.show{display:flex}
+#dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+#dlg.show{display:flex}
+#dlg .card{max-width:360px;width:100%}
+#dlg .row{margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>מקליט קול</h1>
+  <p class="sub">מאזין כל הזמן, שומר רק כשמדברים. עובד גם במצב טיסה, הכל נשמר רק בטלפון.</p>
+
+  <div class="card" id="statusCard">
+    <div id="status"><span class="dot"></span><span id="stxt">כבוי</span></div>
+    <div id="meterWrap"><canvas id="meter"></canvas></div>
+    <div class="legend"><span><i style="background:#3ddc97"></i>עוצמת קול</span><span><i style="background:#8796a8"></i>רעש רקע</span><span><i style="background:#ffd166"></i>סף הקלטה</span></div>
+    <button id="go">התחל להאזין</button>
+    <div class="row" style="margin-top:10px">
+      <button id="blackBtn">מסך שחור (חוסך סוללה)</button>
+      <button id="forceBtn">הקלט עכשיו ידנית</button>
+    </div>
+  </div>
+
+  <div class="card warn" id="err"></div>
+
+  <div class="card stats">
+    <div><b id="sToday">0:00</b><span>הוקלט היום</span></div>
+    <div><b id="sClips">0</b><span>קטעים</span></div>
+    <div><b id="sSize">0 MB</b><span>תופס בטלפון</span></div>
+  </div>
+
+  <div class="card">
+    <details id="setBox">
+      <summary>הגדרות</summary>
+      <label class="set" for="sens">רגישות: <span id="sensV"></span></label>
+      <input type="range" id="sens" min="3" max="20" step="1">
+      <p class="hint">שמאלה = רגיש יותר (גם לחישות). ימינה = רק קול חזק וקרוב.</p>
+
+      <label class="set" for="hang">להמשיך להקליט אחרי שקט: <span id="hangV"></span></label>
+      <input type="range" id="hang" min="2" max="20" step="1">
+      <p class="hint">כדי שהפסקות קצרות בשיחה לא יחתכו את הקטע.</p>
+
+      <label class="set" for="boost">הגברה לדיבור חלש: <span id="boostV"></span></label>
+      <input type="range" id="boost" min="1" max="8" step="1">
+
+      <label class="set" for="kbps">איכות / מקום</label>
+      <select id="kbps">
+        <option value="16000">חסכוני: כ-7 MB לשעת דיבור</option>
+        <option value="24000">רגיל: כ-11 MB לשעת דיבור</option>
+        <option value="32000">טוב: כ-14 MB לשעת דיבור</option>
+        <option value="64000">גבוה: כ-29 MB לשעת דיבור</option>
+      </select>
+
+      <label class="set" for="cap">מקום מקסימלי להקלטות</label>
+      <select id="cap">
+        <option value="500">500 MB</option>
+        <option value="1000">1 GB</option>
+        <option value="2000">2 GB</option>
+        <option value="5000">5 GB</option>
+        <option value="0">ללא הגבלה</option>
+      </select>
+      <p class="hint">כשמגיעים למקסימום נמחקות ההקלטות הישנות ביותר (חוץ ממסומנות בכוכב).</p>
+
+      <label class="chk"><input type="checkbox" id="ns"> סינון רעשים של הטלפון (מומלץ כבוי כדי לא לפספס לחישות)</label>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="top" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <strong style="font-size:17px">הקלטות</strong>
+      <span class="m" id="quota" style="font-size:13px;color:var(--mut)"></span>
+    </div>
+    <div id="list"><p class="empty">עוד אין הקלטות. לחץ "התחל להאזין".</p></div>
+  </div>
+
+  <p class="hint">טיפ: השאר את האפליקציה פתוחה על המסך (אפשר עם "מסך שחור"). אם עוברים לאפליקציה אחרת או נועלים מסך, הטלפון עלול לעצור את המיקרופון.</p>
+</main>
+
+<div id="black">לחיצה כפולה ליציאה</div>
+<div id="dlg"><div class="card"><div id="dlgT"></div><div class="row"><button id="dlgNo">ביטול</button><button id="dlgYes" style="background:var(--rec);color:#fff">מחק</button></div></div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const DEF = {sens: 7, hang: 6, boost: 3, kbps: 24000, cap: 2000, ns: false};
+let cfg = {...DEF};
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('rec.cfg') || '{}')); } catch (e) {}
+const saveCfg = () => { try { localStorage.setItem('rec.cfg', JSON.stringify(cfg)); } catch (e) {} };
+
+const PREROLL = 1.5;        // seconds kept before speech starts
+const MAX_CLIP = 15 * 60e3; // split clips after 15 min
+const MIN_VOICE_FRAMES = 4; // ~85 ms of sound above threshold to trigger
+
+/* ---------- IndexedDB ---------- */
+let db;
+const openDB = () => new Promise((res, rej) => {
+  const r = indexedDB.open('voice-recorder', 1);
+  r.onupgradeneeded = () => {
+    const d = r.result;
+    d.createObjectStore('clips', {keyPath: 'id'});
+    d.createObjectStore('chunks', {autoIncrement: true}).createIndex('clip', 'clip');
+  };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const tx = (stores, mode, fn) => new Promise((res, rej) => {
+  const t = db.transaction(stores, mode); let out;
+  Promise.resolve(fn(t)).then(v => out = v);
+  t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+});
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const putClip = c => tx(['clips'], 'readwrite', t => t.objectStore('clips').put(c));
+const putChunk = (clip, i, blob) => tx(['chunks'], 'readwrite', t => t.objectStore('chunks').add({clip, i, blob}));
+const allClips = () => tx(['clips'], 'readonly', t => req(t.objectStore('clips').getAll()));
+const clipChunks = id => tx(['chunks'], 'readonly', t => req(t.objectStore('chunks').index('clip').getAll(id)));
+const delClip = id => tx(['clips', 'chunks'], 'readwrite', async t => {
+  t.objectStore('clips').delete(id);
+  const keys = await req(t.objectStore('chunks').index('clip').getAllKeys(id));
+  keys.forEach(k => t.objectStore('chunks').delete(k));
+});
+async function clipBlob(c) {
+  const ch = (await clipChunks(c.id)).sort((a, b) => a.i - b.i);
+  return new Blob(ch.map(x => x.blob), {type: c.mime});
+}
+
+/* ---------- audio ---------- */
+let ctx, stream, src, recDest, vadNode, gainNode, mr, wakeLock;
+let listening = false, recording = false, forced = false;
+let warm = 0, floor = -60, voiceFrames = 0, lastVoice = 0, clip = null, chunkI = 0, pending = Promise.resolve();
+const hist = [];            // [level, floor, threshold, recording]
+const mime = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm']
+  .find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+
+const WORKLET = `class L extends AudioWorkletProcessor{constructor(){super();this.s=0;this.n=0;this.pk=0}
+process(i){const c=i[0]&&i[0][0];if(c){for(let k=0;k<c.length;k++){const v=c[k];this.s+=v*v;const a=v<0?-v:v;if(a>this.pk)this.pk=a}this.n+=c.length;
+if(this.n>=1024){this.port.postMessage({rms:Math.sqrt(this.s/this.n),pk:this.pk});this.s=0;this.n=0;this.pk=0}}return true}}
+registerProcessor('lvl',L);`;
+
+async function start() {
+  hideErr();
+  if (!navigator.mediaDevices?.getUserMedia) return showErr('הדפדפן הזה לא מאפשר גישה למיקרופון. פתח את הקישור בכרום (אנדרואיד) או ספארי (אייפון), בכתובת https.');
+  if (!window.MediaRecorder) return showErr('הדפדפן הזה לא תומך בהקלטה. עדכן את הדפדפן.');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: {
+      channelCount: 1, echoCancellation: false, noiseSuppression: !!cfg.ns, autoGainControl: false}});
+  } catch (e) { return showErr('אין הרשאה למיקרופון. אשר גישה למיקרופון בהגדרות הדפדפן ונסה שוב.'); }
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], {type: 'text/javascript'})));
+  src = ctx.createMediaStreamSource(stream);
+
+  // detection path: speech band 200-4000 Hz only, so rumble and hiss don't trigger
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 200;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4000;
+  vadNode = new AudioWorkletNode(ctx, 'lvl');
+  vadNode.port.onmessage = e => onLevel(e.data);
+  src.connect(hp).connect(lp).connect(vadNode);
+  const mute = ctx.createGain(); mute.gain.value = 0; vadNode.connect(mute).connect(ctx.destination);
+
+  // recording path: low-cut → boost → compressor → delay (pre-roll) → recorder
+  const rhp = ctx.createBiquadFilter(); rhp.type = 'highpass'; rhp.frequency.value = 70;
+  gainNode = ctx.createGain(); gainNode.gain.value = cfg.boost;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -30; comp.knee.value = 20; comp.ratio.value = 6; comp.attack.value = 0.005; comp.release.value = 0.3;
+  const delay = ctx.createDelay(3); delay.delayTime.value = PREROLL;
+  recDest = ctx.createMediaStreamDestination();
+  src.connect(rhp).connect(gainNode).connect(comp).connect(delay).connect(recDest);
+
+  stream.getAudioTracks()[0].onended = () => { showErr('המיקרופון נותק (אולי שיחת טלפון או אפליקציה אחרת). לוחץ "התחל להאזין" שוב.'); stop(); };
+  listening = true; floor = -60; warm = 70; // ~1.5 s calibration of background noise
+  voiceFrames = 0;
+  try { navigator.storage?.persist?.(); } catch (e) {}
+  lockScreen();
+  ui();
+}
+
+async function stop() {
+  listening = false;
+  if (recording) await endClip();
+  try { stream?.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { await ctx?.close(); } catch (e) {}
+  ctx = null; stream = null;
+  try { await wakeLock?.release(); } catch (e) {} wakeLock = null;
+  ui(); render();
+}
+
+function onLevel({rms, pk}) {
+  const db = 20 * Math.log10(rms + 1e-9);
+  const thr = floor + cfg.sens;
+  const loud = db > thr;
+  // noise floor: follows quiet fast, rises very slowly (~30 s), frozen while someone talks
+  if (warm > 0) { warm--; floor = warm > 60 ? db : floor + (db - floor) * 0.1; hist.push([db, floor, floor + cfg.sens, false]); return; }
+  if (db < floor) floor += (db - floor) * 0.15;
+  else if (!loud) floor += (db - floor) * 0.002;
+  else if (!recording) floor += (db - floor) * 0.001;
+  floor = Math.max(-95, Math.min(floor, -20));
+
+  voiceFrames = loud ? voiceFrames + 1 : Math.max(0, voiceFrames - 1);
+  const now = Date.now();
+  if (voiceFrames >= MIN_VOICE_FRAMES || pk > 0.5) lastVoice = now;
+  if (clip) clip.peak = Math.max(clip.peak, db);
+
+  if (!recording && lastVoice === now) beginClip();
+  else if (recording && !forced && now - lastVoice > (cfg.hang + PREROLL) * 1000) endClip();
+  else if (recording && now - clip.start > MAX_CLIP) { endClip().then(() => { if (listening) beginClip(); }); }
+
+  hist.push([db, floor, thr, recording]); if (hist.length > 600) hist.shift();
+}
+
+function beginClip() {
+  if (!listening || recording) return;
+  recording = true; chunkI = 0;
+  const id = Date.now();
+  clip = {id, start: id, end: 0, size: 0, mime: mime || 'audio/webm', peak: -99, star: false};
+  try { mr = new MediaRecorder(recDest.stream, {...(mime && {mimeType: mime}), audioBitsPerSecond: cfg.kbps}); }
+  catch (e) { mr = new MediaRecorder(recDest.stream); }
+  clip.mime = mr.mimeType || clip.mime;
+  const c = clip;
+  pending = pending.then(() => putClip(c));
+  mr.ondataavailable = e => {
+    if (!e.data || !e.data.size) return;
+    c.size += e.data.size; const i = chunkI++;
+    pending = pending.then(() => putChunk(c.id, i, e.data)).then(() => putClip(c)).catch(dbFail);
+  };
+  mr.start(4000); // save every 4 s so nothing is lost if the page is closed
+  ui();
+}
+
+function endClip() {
+  if (!recording) return Promise.resolve();
+  recording = false; forced = false;
+  const c = clip, r = mr; clip = null; mr = null;
+  return new Promise(res => {
+    r.onstop = () => {
+      c.end = Date.now();
+      pending = pending.then(() => putClip(c)).then(enforceCap).then(render).catch(dbFail).then(res);
+    };
+    try { r.stop(); } catch (e) { res(); }
+    ui();
+  });
+}
+
+async function enforceCap() {
+  const capB = cfg.cap * 1e6; if (!capB) return;
+  const cs = (await allClips()).sort((a, b) => a.start - b.start);
+  let total = cs.reduce((s, c) => s + c.size, 0);
+  for (const c of cs) {
+    if (total <= capB) break;
+    if (c.star || c.end === 0) continue;
+    await delClip(c.id); total -= c.size;
+  }
+}
+
+// clips whose page was closed mid-recording: close them with the data already saved
+async function recover() {
+  for (const c of await allClips()) if (!c.end) {
+    const ch = await clipChunks(c.id);
+    if (!ch.length) { await delClip(c.id); continue; }
+    c.end = c.start + ch.length * 4000; c.recovered = true; await putClip(c);
+  }
+}
+
+async function lockScreen() {
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && listening) {
+    lockScreen(); ctx?.state === 'suspended' && ctx.resume();
+  }
+});
+
+/* ---------- UI ---------- */
+const fmtDur = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`; };
+const fmtMB = b => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB';
+const dayKey = t => new Date(t).toLocaleDateString('he-IL', {weekday: 'long', day: 'numeric', month: 'long'});
+const hhmm = t => new Date(t).toLocaleTimeString('he-IL', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+
+function ui() {
+  const card = $('statusCard');
+  card.className = 'card ' + (recording ? 'recording' : listening ? 'listen' : '');
+  $('stxt').textContent = recording ? (forced ? 'מקליט (ידני)' : 'מקליט – שומע דיבור') : listening ? 'מאזין… מחכה לקול' : 'כבוי';
+  $('go').textContent = listening ? 'עצור' : 'התחל להאזין';
+  $('go').classList.toggle('on', listening);
+  $('forceBtn').textContent = forced ? 'סיים הקלטה ידנית' : 'הקלט עכשיו ידנית';
+  $('forceBtn').disabled = !listening;
+}
+
+const urls = [];
+let needList = false;
+document.addEventListener('pause', () => { if (needList) render(); }, true);
+document.addEventListener('ended', () => { if (needList) render(); }, true);
+async function render() {
+  if (!db) return;
+  const cs = (await allClips()).sort((a, b) => b.start - a.start);
+  const today = new Date().toDateString();
+  let tot = 0, todayMs = 0;
+  cs.forEach(c => { tot += c.size; if (new Date(c.start).toDateString() === today && c.end) todayMs += c.end - c.start; });
+  $('sToday').textContent = fmtDur(todayMs); $('sClips').textContent = cs.length; $('sSize').textContent = fmtMB(tot);
+  try { const e = await navigator.storage.estimate(); $('quota').textContent = `פנוי לדפדפן: ${fmtMB(e.quota - e.usage)}`; } catch (e) {}
+  const list = $('list');
+  if ([...list.querySelectorAll('audio')].some(a => !a.paused)) { needList = true; return; }
+  needList = false;
+  urls.splice(0).forEach(u => URL.revokeObjectURL(u));
+  if (!cs.length) { list.innerHTML = '<p class="empty">עוד אין הקלטות. לחץ "התחל להאזין".</p>'; return; }
+  list.textContent = '';
+  let last = '';
+  for (const c of cs) {
+    const d = dayKey(c.start);
+    if (d !== last) { const h = document.createElement('div'); h.className = 'day'; h.textContent = d; list.append(h); last = d; }
+    const el = document.createElement('div'); el.className = 'clip';
+    const live = !c.end;
+    el.innerHTML = `<div class="top"><span class="t"></span><span class="m"></span></div>
+      <div class="acts"><button data-a="play">▶ השמע</button><button data-a="save">שמור לטלפון</button><button data-a="share">שתף</button>
+      <button data-a="star"></button><button data-a="del" class="del">מחק</button></div>`;
+    el.querySelector('.t').textContent = hhmm(c.start) + (c.star ? ' ★' : '');
+    el.querySelector('.m').textContent = live ? 'מקליט עכשיו…' : `${fmtDur(c.end - c.start)} · ${fmtMB(c.size)}${c.recovered ? ' · שוחזר' : ''}`;
+    el.querySelector('[data-a=star]').textContent = c.star ? '★ מסומן' : '☆ סמן';
+    el.querySelectorAll('button').forEach(b => { b.disabled = live; b.onclick = () => act(b.dataset.a, c, el); });
+    list.append(el);
+  }
+}
+
+const ext = m => m.includes('mp4') ? 'm4a' : m.includes('ogg') ? 'ogg' : 'webm';
+const fname = c => { const d = new Date(c.start), p = n => String(n).padStart(2, '0');
+  return `הקלטה_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}.${ext(c.mime)}`; };
+
+async function act(a, c, el) {
+  if (a === 'play') {
+    let au = el.querySelector('audio');
+    if (!au) { const u = URL.createObjectURL(await clipBlob(c)); urls.push(u);
+      au = document.createElement('audio'); au.controls = true; au.src = u; el.append(au); }
+    au.play().catch(() => {});
+  } else if (a === 'save') {
+    const u = URL.createObjectURL(await clipBlob(c)); const l = document.createElement('a');
+    l.href = u; l.download = fname(c); document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60e3);
+  } else if (a === 'share') {
+    const f = new File([await clipBlob(c)], fname(c), {type: c.mime.split(';')[0]});
+    try { await navigator.share({files: [f]}); } catch (e) { if (e.name !== 'AbortError') showErr('השיתוף לא נתמך בדפדפן הזה – השתמש ב"שמור לטלפון".'); }
+  } else if (a === 'star') { c.star = !c.star; await putClip(c); render(); }
+  else if (a === 'del') { if (await ask(`למחוק את ההקלטה מ-${hhmm(c.start)}?`)) { await delClip(c.id); render(); } }
+}
+
+function ask(text) {
+  return new Promise(res => {
+    $('dlgT').textContent = text; $('dlg').classList.add('show');
+    const done = v => { $('dlg').classList.remove('show'); res(v); };
+    $('dlgYes').onclick = () => done(true); $('dlgNo').onclick = () => done(false);
+  });
+}
+function showErr(t) { $('err').textContent = t; $('err').style.display = 'block'; }
+function hideErr() { $('err').style.display = 'none'; }
+function dbFail(e) { showErr('שגיאה בשמירה: ' + (e?.message || e) + '. ייתכן שהמקום בטלפון נגמר.'); }
+
+/* meter */
+const cv = $('meter'), g = cv.getContext('2d');
+function draw() {
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const y = v => H - (Math.max(-90, Math.min(0, v)) + 90) / 90 * H;
+  const n = hist.length, step = W / 600;
+  // rtl: newest on the left
+  for (let i = 0; i < n; i++) {
+    const [lv, , , r] = hist[i], x = W - (600 - n + i) * step - step;
+    if (r) { g.fillStyle = '#ff4d5e22'; g.fillRect(x, 0, step + .5, H); }
+    g.fillStyle = r ? '#ff4d5e' : '#3ddc97'; const yy = y(lv); g.fillRect(x, yy, step + .5, H - yy);
+  }
+  const line = (k, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath();
+    for (let i = 0; i < n; i++) { const x = W - (600 - n + i) * step - step / 2; i ? g.lineTo(x, y(hist[i][k])) : g.moveTo(x, y(hist[i][k])); } g.stroke(); };
+  if (n > 1) { line(1, '#8796a8'); line(2, '#ffd166'); }
+  if (!listening && !n) { g.fillStyle = '#8796a8'; g.font = '15px system-ui'; g.textAlign = 'center'; g.fillText('לחץ "התחל להאזין"', W / 2, H / 2); }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+/* controls */
+$('go').onclick = () => listening ? stop() : start();
+$('forceBtn').onclick = () => { if (!listening) return;
+  if (forced) { endClip(); } else { forced = true; if (!recording) beginClip(); ui(); } };
+let taps = 0;
+$('blackBtn').onclick = () => { $('black').classList.add('show'); document.documentElement.requestFullscreen?.().catch(() => {}); };
+$('black').addEventListener('click', () => { taps++; setTimeout(() => taps = 0, 400);
+  if (taps >= 2) { $('black').classList.remove('show'); document.fullscreenElement && document.exitFullscreen().catch(() => {}); } });
+
+const sensTxt = v => v <= 5 ? 'רגיש מאוד – לחישות' : v <= 9 ? 'רגיש – דיבור שקט' : v <= 14 ? 'בינוני' : 'רק קול חזק';
+function bindSet() {
+  const f = {sens: () => sensTxt(cfg.sens), hang: () => cfg.hang + ' שניות', boost: () => '×' + cfg.boost};
+  for (const k of ['sens', 'hang', 'boost', 'kbps', 'cap']) {
+    $(k).value = cfg[k];
+    $(k).oninput = () => { cfg[k] = Number($(k).value); saveCfg(); f[k] && ($(k + 'V').textContent = f[k]());
+      if (k === 'boost' && gainNode) gainNode.gain.value = cfg.boost; if (k === 'cap') enforceCap().then(render); };
+    f[k] && ($(k + 'V').textContent = f[k]());
+  }
+  $('ns').checked = cfg.ns; $('ns').onchange = () => { cfg.ns = $('ns').checked; saveCfg(); if (listening) showErr('השינוי ייכנס לתוקף אחרי עצירה והפעלה מחדש.'); };
+}
+bindSet(); ui();
+
+openDB().then(async d => { db = d; await recover(); render(); }).catch(() => showErr('אין גישה לאחסון בדפדפן הזה (אולי מצב גלישה בסתר). ההקלטות לא יישמרו.'));
+setInterval(() => { if (recording) render(); }, 15000);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('beforeunload', e => { if (listening) { e.preventDefault(); e.returnValue = ''; } });
+}
+</script>
+</body>
+</html>
